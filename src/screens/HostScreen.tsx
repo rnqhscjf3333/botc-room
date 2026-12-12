@@ -33,6 +33,7 @@ interface HostCtl {
   update: (fn: (s: HostState) => HostState) => void
   kick: (pid: string) => void
   logs?: string[]
+  reconnect?: () => void
 }
 
 /** 대상 선택 중인 행동 (지목 / 직업 능력) */
@@ -67,7 +68,7 @@ function OfflineHost({ resume, onExit }: { resume: boolean; onExit: () => void }
 }
 
 function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; onExit: () => void }) {
-  const { state, status, error, update, kick, logs } = ctl
+  const { state, status, error, update, kick, logs, reconnect } = ctl
   const [copied, setCopied] = useState(false)
   const [checkMode, setCheckMode] = useState(false)
   const [newName, setNewName] = useState('')
@@ -92,6 +93,11 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
     return (
       <main className="page narrow center">
         <p className="muted">{status === 'error' ? `연결 실패: ${error}` : '방을 만드는 중…'}</p>
+        {status !== 'connecting' && reconnect && (
+          <button className="btn primary" onClick={reconnect}>
+            🔄 다시 시도
+          </button>
+        )}
         <button className="btn" onClick={onExit}>
           돌아가기
         </button>
@@ -343,6 +349,11 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         )}
         <div className="head-right">
           {!offline && <span className={`pill ${status}`}>{STATUS_LABEL[status]}</span>}
+          {!offline && status !== 'online' && reconnect && (
+            <button className="btn small primary" onClick={reconnect}>
+              🔄 다시 연결
+            </button>
+          )}
           {!offline && (
             <button className="btn small" onClick={copyLink}>
               {copied ? '복사됨 ✓' : '입장 링크 복사'}

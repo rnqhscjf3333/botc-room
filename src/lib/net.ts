@@ -91,6 +91,7 @@ export function useHost(resume: boolean) {
   const stateRef = useRef<HostState | null>(state)
   const conns = useRef(new Map<string, DataConnection>())
   const { lines: logs, log } = useLog()
+  const [attempt, setAttempt] = useState(0)
 
   const send = useCallback((pid: string) => {
     const s = stateRef.current
@@ -235,14 +236,22 @@ export function useHost(resume: boolean) {
       cancelled = true
       peer?.destroy()
     }
-  }, [commit, setConnected, log])
+  }, [commit, setConnected, log, attempt])
 
   const kick = useCallback((pid: string) => {
     conns.current.get(pid)?.close()
     conns.current.delete(pid)
   }, [])
 
-  return { state, status, error, update, kick, logs }
+  /** 연결이 끊겼을 때 수동으로 다시 시도 */
+  const reconnect = useCallback(() => {
+    log('🔄 수동 재연결')
+    setStatus('connecting')
+    setError('')
+    setAttempt((n) => n + 1)
+  }, [log])
+
+  return { state, status, error, update, kick, logs, reconnect }
 }
 
 /** 플레이어 측: 방 코드로 접속하고, 끊기면 자동 재접속. */
@@ -252,6 +261,7 @@ export function useClient(code: string, name: string) {
   const [error, setError] = useState('')
   const connRef = useRef<DataConnection | null>(null)
   const { lines: logs, log } = useLog()
+  const [attempt, setAttempt] = useState(0)
 
   const sendChat = useCallback((text: string) => {
     const c = connRef.current
@@ -359,9 +369,16 @@ export function useClient(code: string, name: string) {
       clearTimeout(timer)
       peer?.destroy()
     }
-  }, [code, name, log])
+  }, [code, name, log, attempt])
 
-  return { view, status, error, sendChat, logs }
+  const reconnect = useCallback(() => {
+    log('🔄 수동 재연결')
+    setStatus('connecting')
+    setError('')
+    setAttempt((n) => n + 1)
+  }, [log])
+
+  return { view, status, error, sendChat, logs, reconnect }
 }
 
 /** 오프라인 모드: 네트워크 없이 한 기기에서 진행. 상태만 localStorage 에 저장한다. */

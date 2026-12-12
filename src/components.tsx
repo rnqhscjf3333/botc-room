@@ -79,8 +79,25 @@ export function RoleGrid({
   disabledIds?: Set<string>
 }) {
   const roles = getScript(scriptId).roles
+  const [hover, setHover] = useState<string | null>(null)
+  const shown = hover ?? selected
+  const sr = shown ? ROLES[shown] : undefined
   return (
     <div className="role-grid-wrap">
+      {/* 마우스를 올리거나(키보드 포커스) 선택한 직업의 설명을 고정 패널로 보여준다 */}
+      <div className={`role-preview ${sr ? sr.team : ''}`} aria-live="polite">
+        {sr ? (
+          <>
+            <RoleIcon id={sr.id} size={48} />
+            <div>
+              <b>{sr.ko}</b> <span className="muted small">{sr.en} · {TEAM_LABEL[sr.team]}</span>
+              <p>{sr.ability}</p>
+            </div>
+          </>
+        ) : (
+          <span className="muted small">직업 위에 마우스를 올리면 설명이 여기에 나와요.</span>
+        )}
+      </div>
       {TEAMS.map((t) => {
         const list = roles.filter((r) => ROLES[r].team === t)
         if (!list.length) return null
@@ -95,7 +112,10 @@ export function RoleGrid({
                   className={`role-cell ${t} ${selected === r ? 'sel' : ''}`}
                   disabled={disabledIds?.has(r)}
                   onClick={() => onPick(r)}
-                  title={ROLES[r].ability}
+                  onMouseEnter={() => setHover(r)}
+                  onMouseLeave={() => setHover(null)}
+                  onFocus={() => setHover(r)}
+                  onBlur={() => setHover(null)}
                 >
                   <RoleIcon id={r} size={52} />
                   <span>{ROLES[r].ko}</span>

@@ -9,7 +9,7 @@ const TEAMS: Team[] = ['townsfolk', 'outsider', 'minion', 'demon']
 const TABS = ['내 직업', '좌석', '직업 목록']
 
 export default function PlayerScreen({ code, name, onExit }: { code: string; name: string; onExit: () => void }) {
-  const { view, status, error, sendChat, logs } = useClient(code, name)
+  const { view, status, error, sendChat, logs, reconnect } = useClient(code, name)
   const [shown, setShown] = useState(false)
   const [page, setPage] = useState(0)
   const [detail, setDetail] = useState<string | null>(null)
@@ -47,8 +47,15 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
       <div>
         <b>{name}</b> <span className="muted">· 방 {code}</span>
       </div>
-      <span className={`pill ${status}`}>
-        {status === 'online' ? '연결됨' : status === 'connecting' ? '연결 중…' : '문제 발생'}
+      <span className="head-right">
+        <span className={`pill ${status}`}>
+          {status === 'online' ? '연결됨' : status === 'connecting' ? '연결 중…' : '문제 발생'}
+        </span>
+        {status !== 'online' && (
+          <button className="btn small" onClick={reconnect}>
+            🔄 다시 연결
+          </button>
+        )}
       </span>
     </header>
   )
@@ -60,6 +67,11 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
         {error && <p className="notice error">{error}</p>}
         <section className="card center">
           <p className="muted">{status === 'online' ? '불러오는 중…' : '호스트에 연결하는 중…'}</p>
+          {status !== 'online' && (
+            <button className="btn primary" onClick={reconnect}>
+              🔄 다시 연결
+            </button>
+          )}
           <button className="btn" onClick={onExit}>
             나가기
           </button>
