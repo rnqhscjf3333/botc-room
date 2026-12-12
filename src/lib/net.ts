@@ -51,14 +51,31 @@ export function useLog() {
   return { lines, log }
 }
 
-// 직접 연결(STUN)이 막히는 네트워크(AP 격리, 통신사 NAT 등)를 위한 TURN 중계 서버.
-// 공개 무료 서버라 불안정할 수 있어요. 안정적으로 쓰려면 본인 TURN 계정으로 교체하세요.
-const ICE_CONFIG = {
-  iceServers: [
-    { urls: 'stun:stun.l.google.com:19302' },
-    { urls: 'stun:global.stun.twilio.com:3478' },
-    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' },
-  ],
+// 직접 연결(STUN)이 막히는 네트워크(AP 격리, mDNS 미해석, 통신사 NAT 등)를 위한 TURN 중계.
+// Metered 의 Credential API Key 는 크레덴셜 범위로 제한된 키라 프런트에 넣어도 되는 값이다.
+const METERED_URL = 'https://koo3333.metered.live/api/v1/turn/credentials?apiKey=ffa7d0e0597e14106e46e3a6836b56874eb0'
+const STUN_ONLY: RTCIceServer[] = [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }]
+let icePromise: Promise<RTCIceServer[]> | null = null
+
+/** TURN 목록을 받아 온다. 실패하거나 4초 넘게 걸리면 STUN 만으로 계속 진행(접속을 막지 않음). */
+function getIceServers(log: (m: string) => void): Promise<RTCIceServer[]> {
+  icePromise ??= (async () => {
+    try {
+      const ctl = new AbortController()
+      const t = setTimeout(() => ctl.abort(), 4000)
+      const r = await fetch(METERED_URL, { signal: ctl.signal })
+      clearTimeout(t)
+      if (!r.ok) throw new Error(`HTTP ${r.status}`)
+      const list = (await r.json()) as RTCIceServer[]
+      log(`TURN 서버 ${list.length}개 수신`)
+      return [...STUN_ONLY, ...list]
+    } catch (e) {
+      log(`⚠ TURN 목록을 못 받음(${String(e)}) → STUN만 사용`)
+      icePromise = null
+      return STUN_ONLY
+    }
+  })()
+  return icePromise
 }
 
 export type NetStatus = 'connecting' | 'online' | 'offline' | 'error'
@@ -172,12 +189,14 @@ export function useHost(resume: boolean) {
       })
     }
 
-    const start = () => {
+    const start = async () => {
+      if (cancelled) return
+      const iceServers = await getIceServers(log)
       if (cancelled) return
       const resumed = stateRef.current
       const code = resumed?.code ?? makeCode()
       log(`시그널링 서버에 방 ${code} 등록 중…`)
-      peer = new Peer(peerIdOf(code), { config: ICE_CONFIG })
+      peer = new Peer(peerIdOf(code), { config: { iceServers } })
       peer.on('open', () => {
         if (cancelled) return
         log('✅ 방 등록 완료, 입장 대기')
@@ -201,7 +220,7 @@ export function useHost(resume: boolean) {
           peer?.destroy()
           // 복구 시: 이전 세션 ID가 서버에서 풀릴 때까지 잠시 대기. 새 방이면 코드 재생성.
           if (!resumed) stateRef.current = null
-          setTimeout(start, resumed ? 2500 : 0)
+          setTimeout(() => void start(), resumed ? 2500 : 0)
         } else if ((e as { type?: string }).type === 'network') {
           setStatus('offline')
         } else {
@@ -210,7 +229,7 @@ export function useHost(resume: boolean) {
         }
       })
     }
-    start()
+    void start()
 
     return () => {
       cancelled = true
@@ -308,28 +327,31 @@ export function useClient(code: string, name: string) {
     }
 
     log('시그널링 서버(PeerJS)에 접속 중…')
-    peer = new Peer({ config: ICE_CONFIG })
-    const openTimer = setTimeout(() => {
-      if (!peer?.open) log('❌ 10초 내 시그널링 서버 접속 실패 → 인터넷 연결 또는 PeerJS 서버(0.peerjs.com) 차단 여부 확인')
-    }, 10000)
-    peer.on('open', (id) => {
-      clearTimeout(openTimer)
-      log(`시그널링 접속 완료 (내 ID ${id})`)
-      connect()
-    })
-    peer.on('error', (e) => {
-      const type = (e as { type?: string }).type
-      log(`PeerJS 오류 [${type ?? '?'}]: ${(e as Error).message ?? e}`)
-      if (type === 'peer-unavailable') {
-        setError('방을 찾을 수 없어요. 코드를 확인하거나 호스트가 방을 열었는지 확인하세요.')
+    const startPeer = (iceServers: RTCIceServer[]) => {
+      peer = new Peer({ config: { iceServers } })
+      const openTimer = setTimeout(() => {
+        if (!peer?.open) log('❌ 10초 내 시그널링 서버 접속 실패 → 인터넷 연결 또는 PeerJS 서버(0.peerjs.com) 차단 여부 확인')
+      }, 10000)
+      peer.on('open', (id) => {
+        clearTimeout(openTimer)
+        log(`시그널링 접속 완료 (내 ID ${id})`)
+        connect()
+      })
+      peer.on('error', (e) => {
+        const type = (e as { type?: string }).type
+        log(`PeerJS 오류 [${type ?? '?'}]: ${(e as Error).message ?? e}`)
+        if (type === 'peer-unavailable') {
+          setError('방을 찾을 수 없어요. 코드를 확인하거나 호스트가 방을 열었는지 확인하세요.')
+        }
         retry(3000)
-      } else {
-        retry(3000)
-      }
-    })
-    peer.on('disconnected', () => {
-      log('시그널링 서버와 끊김, 재접속')
-      peer?.reconnect()
+      })
+      peer.on('disconnected', () => {
+        log('시그널링 서버와 끊김, 재접속')
+        peer?.reconnect()
+      })
+    }
+    void getIceServers(log).then((iceServers) => {
+      if (!cancelled) startPeer(iceServers)
     })
 
     return () => {
