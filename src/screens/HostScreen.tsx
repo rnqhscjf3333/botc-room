@@ -9,6 +9,7 @@ import {
   addEvent,
   randomAssign,
   afflictionOf,
+  normalizeAppear,
   pickDrunkRole,
   randomBluffs,
   uid,
@@ -128,7 +129,9 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         const used = new Set(s.players.flatMap((p) => [p.roleId, p.shownRoleId].filter(Boolean) as string[]))
         fix = { ...patch, shownRoleId: patch.roleId === 'drunk' ? pickDrunkRole(s.scriptId, used) : undefined }
       }
-      return { ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...fix } : p)) }
+      const players = s.players.map((p) => (p.id === id ? { ...p, ...fix } : p))
+      // 직업이 바뀌면 스파이(선으로 보임)·점쟁이(선한 사람 한 명이 악으로 보임) 기본 상태도 함께 적용
+      return { ...s, players: 'roleId' in patch ? normalizeAppear(players, id) : players }
     })
   const swap = (a: number, b: number) =>
     update((s) => {

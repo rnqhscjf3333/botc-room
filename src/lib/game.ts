@@ -218,6 +218,7 @@ export function randomAssign(state: HostState): HostState {
     roleId: shuffled[i],
     shownRoleId: undefined,
     afflict: undefined,
+    appear: undefined,
     alive: true,
     nominated: false,
     ghostVoteUsed: false,
@@ -230,7 +231,43 @@ export function randomAssign(state: HostState): HostState {
     if (shown) used.add(shown)
     return { ...p, shownRoleId: shown }
   })
-  return { ...state, players: withShown, bluffs: randomBluffs({ ...state, players: withShown }) }
+  const registered = normalizeAppear(withShown) // 스파이는 선으로, 점쟁이가 있으면 선한 사람 한 명이 악으로 보이게
+  return { ...state, players: registered, bluffs: randomBluffs({ ...state, players: registered }) }
+}
+
+/**
+ * 「선/악으로 보임」 기본값 적용.
+ * - 실제 진영과 같은 표시는 의미가 없어 지운다.
+ * - 스파이는 선으로 보인다.
+ * - 점쟁이가 있으면 선한 사람(점쟁이 제외) 한 명이 악으로 보인다 (점쟁이의 「악마로 보이는 사람」).
+ * - 점쟁이가 없으면 남아 있는 그 표시(선한 사람의 악 표시)를 지운다.
+ * focus 를 주면(직업 하나를 바꾼 경우) 그 사람의 직업에 해당하는 규칙만 새로 적용해서, 방장이 직접 끈 표시를 되살리지 않는다.
+ */
+export function normalizeAppear(players: HostPlayer[], focus?: string): HostPlayer[] {
+  const goodTeam = (p: HostPlayer) => !!p.roleId && !isEvil(ROLES[p.roleId].team)
+  let next = players.map((p) => {
+    if (!p.roleId || !p.appear) return p
+    const actual = goodTeam(p) ? 'good' : 'evil'
+    return p.appear === actual ? { ...p, appear: undefined } : p
+  })
+  const changed = focus ? next.find((p) => p.id === focus) : undefined
+  // 스파이 → 선으로 보임
+  next = next.map((p) => (p.roleId === 'spy' && !p.appear && (!focus || changed?.id === p.id) ? { ...p, appear: 'good' as const } : p))
+  // 점쟁이 → 선한 사람 한 명이 악으로 보임
+  const ft = next.find((p) => p.roleId === 'fortuneteller')
+  if (!ft) {
+    next = next.map((p) => (goodTeam(p) && p.appear === 'evil' && p.roleId !== 'recluse' ? { ...p, appear: undefined } : p))
+  } else if (!focus || changed?.roleId === 'fortuneteller') {
+    const has = next.some((p) => p.id !== ft.id && goodTeam(p) && p.appear === 'evil')
+    if (!has) {
+      const pool = next.filter((p) => p.id !== ft.id && goodTeam(p) && !p.appear)
+      if (pool.length) {
+        const chosen = pool[Math.floor(Math.random() * pool.length)].id
+        next = next.map((p) => (p.id === chosen ? { ...p, appear: 'evil' as const } : p))
+      }
+    }
+  }
+  return next
 }
 
 /** 주정뱅이가 믿게 할 마을주민 직업: 게임에 이미 쓰이지 않은 것 중 하나 */
