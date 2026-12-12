@@ -146,13 +146,12 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   }
   const startGame = () =>
     update((s) =>
-      addEvent({ ...s, phase: 'playing', time: 'night', day: 1, revealEvil: false, winner: undefined }, { kind: 'phase' }),
+      addEvent({ ...s, phase: 'playing', time: 'night', day: 1, winner: undefined }, { kind: 'phase' }),
     )
   const resetToLobby = () =>
     update((s) => ({
       ...s,
       phase: 'lobby',
-      revealEvil: false,
       day: 0,
       time: 'night',
       events: [],
@@ -266,10 +265,6 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       return { ...s, checks: [...cur] }
     })
   const runAgenda = (it: AgendaItem) => {
-    if (it.special === 'evil-info') {
-      update((s) => ({ ...s, revealEvil: true }))
-      return
-    }
     if (!it.pid || !it.roleId) return
     if (hasAuto(it.roleId)) autoInfo(it.pid, it.roleId)
     else startAction('ability', it.pid, it.roleId)
@@ -469,13 +464,6 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                 </div>
                 <button className="btn primary" onClick={toggleTime}>
                   {state.time === 'night' ? '☀️ 낮으로' : '🌙 밤으로'}
-                </button>
-                <button
-                  className={`btn ${state.revealEvil ? 'on' : ''}`}
-                  onClick={() => update((s) => ({ ...s, revealEvil: !s.revealEvil }))}
-                  title="하수인·악마에게 서로의 정체(와 악마에게 블러프 3개)를 보여줍니다"
-                >
-                  {state.revealEvil ? '😈 악 팀 정보 공개 중' : '😈 악 팀 정보 공개'}
                 </button>
                 <button className="btn" onClick={() => setReplayOpen(true)}>
                   📜 기록
@@ -1028,20 +1016,14 @@ function AgendaPanel({
                 <span className="ag-no">{it.done ? '✓' : it.skipped ? '—' : idx + 1}</span>
                 {role ? <RoleIcon id={role.id} size={36} /> : <span className="ag-emoji">😈</span>}
                 <span className="ag-txt">
-                  <b>{it.special ? '하수인·악마 정보' : `${role?.ko} · ${p?.name}`}</b>
-                  <small>
-                    {it.special
-                      ? state.revealEvil
-                        ? '공개 중 (악 팀 정보 공개)'
-                        : '악 팀에게 서로의 정체와 블러프를 알려주기'
-                      : it.note ?? role?.ability}
-                  </small>
+                  <b>{`${role?.ko} · ${p?.name}`}</b>
+                  <small>{it.note ?? role?.ability}</small>
                 </span>
               </button>
               {!it.done && !it.skipped && (
                 <div className="ag-btns">
                   <button className="btn small primary" onClick={() => onRun(it)}>
-                    {it.special ? '공개' : '실행'}
+                    실행
                   </button>
                   {it.roleId && hasAuto(it.roleId) && (
                     <button className="btn small" onClick={() => onAuto(it)} title="자동 생성">

@@ -26,7 +26,6 @@ const ON_DEATH = new Set(['ravenkeeper', 'sage', 'moonchild', 'tinker'])
 
 export interface AgendaItem {
   key: string
-  special?: 'evil-info'
   pid?: string
   roleId?: string
   done: boolean
@@ -49,13 +48,7 @@ export function buildAgenda(state: HostState, kind: 'night' | 'day'): AgendaItem
     state.events.some((e) => e.kind === 'death' && e.day === day && e.time === 'night' && e.targetIds.includes(pid))
 
   for (const id of order) {
-    if (id === 'minion-info' || id === 'demon-info') {
-      if (id === 'demon-info') continue // 한 항목으로 합침
-      const key = checkKey(day, 'night', 'evil-info')
-      if (state.players.some((p) => p.roleId && ROLES[p.roleId].team === 'minion'))
-        items.push({ key, special: 'evil-info', done: state.revealEvil, skipped: checks.has(key) })
-      continue
-    }
+    if (id === 'minion-info' || id === 'demon-info') continue // 악 팀 정보는 항상 공개되므로 단계 없음
     for (const p of state.players) {
       const acting = p.shownRoleId ?? p.roleId // 주정뱅이 등은 믿고 있는 직업으로 깨운다
       if (acting !== id) continue

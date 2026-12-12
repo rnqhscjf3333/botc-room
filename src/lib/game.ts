@@ -46,7 +46,6 @@ export interface HostState {
   phase: Phase
   time: Time
   day: number
-  revealEvil: boolean // 악 팀 정보(동료, 블러프) 공개 여부
   events: GameEvent[] // 게임 기록 (지목·능력·사망·낮/밤 전환)
   chats: Record<string, ChatMsg[]> // 플레이어별 호스트↔플레이어 대화
   unread: Record<string, number> // 호스트가 아직 안 읽은 플레이어 메시지 수
@@ -109,7 +108,6 @@ export const newState = (code: string): HostState => ({
   phase: 'lobby',
   time: 'night',
   day: 0,
-  revealEvil: false,
   events: [],
   chats: {},
   unread: {},
@@ -167,7 +165,7 @@ export function buildView(state: HostState, pid: string): PlayerView | null {
   const ended = state.phase === 'ended'
   const myRole = me.roleId ? ROLES[me.roleId] : undefined
   let evil: PlayerView['evil'] = null
-  if (started && state.revealEvil && myRole && isEvil(myRole.team)) {
+  if (started && myRole && isEvil(myRole.team)) {
     const mates = state.players
       .filter((p) => p.id !== me.id && p.roleId && isEvil(ROLES[p.roleId].team))
       .map((p) => ({ name: p.name, roleId: p.roleId! }))

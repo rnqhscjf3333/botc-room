@@ -11,7 +11,7 @@ export default function CheckScreen({ state, onExit }: { state: HostState; onExi
 
   const player = state.players.find((p) => p.id === current)
   // 오프라인에서는 게임 시작 전이어도 직업을 보여주고, 악 팀 정보도 함께 보여준다.
-  const view = current ? buildView({ ...state, phase: 'playing', revealEvil: true }, current) : null
+  const view = current ? buildView({ ...state, phase: 'playing' }, current) : null
 
   const done = () => {
     if (current) setChecked((c) => new Set(c).add(current))
