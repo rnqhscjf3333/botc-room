@@ -130,11 +130,19 @@ const pick = (scriptId: string, team: Team, n: number) =>
 type Slot = string | string[] // 배열이면 그중 하나를 무작위로
 
 /**
- * 점철되는 혼란(TB) 인원별 추천 구성. 고정 직업 + "A 또는 B" 칸으로 이루어져 있어
- * 매번 다르지만 균형 잡힌 조합이 나온다. (정보직 1~2개는 항상 포함)
- * 가이드의 「광대」는 이 시나리오에 없어서 처녀/까마귀지기로 대체했다.
+ * 시나리오별 인원별 추천 구성. 고정 직업 + "A 또는 B" 칸으로 이루어져 있어
+ * 매번 다르지만 균형 잡힌 조합이 나온다. (정보직 포함, 가이드 기준)
+ * 가이드에 없는 인원/시나리오는 인원표 안에서 무작위로 뽑는다.
+ * 가이드의 「광대」는 점철되는 혼란에 없어서 처녀/까마귀지기로 대체했다.
  */
-const TB_TEMPLATES: Record<number, { t: Slot[]; o: Slot[]; m: Slot[] }> = {
+interface Tpl {
+  t: Slot[]
+  o: Slot[]
+  m: Slot[]
+  d?: Slot[] // 기본: 임프
+}
+
+const TB: Record<number, Tpl> = {
   5: { t: [['washerwoman', 'investigator'], 'empath', ['fortuneteller', 'slayer']], o: [], m: [['poisoner', 'scarletwoman']] },
   6: { t: [['chef', 'washerwoman'], 'empath', ['slayer', 'ravenkeeper']], o: [['drunk', 'saint']], m: [['poisoner', 'spy']] },
   7: { t: ['washerwoman', 'investigator', 'empath', 'fortuneteller', ['slayer', 'monk']], o: [], m: [['poisoner', 'scarletwoman']] },
@@ -147,28 +155,51 @@ const TB_TEMPLATES: Record<number, { t: Slot[]; o: Slot[]; m: Slot[] }> = {
   14: { t: ['washerwoman', 'ravenkeeper', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'monk', ['slayer', 'virgin']], o: [['drunk', 'recluse']], m: ['poisoner', 'scarletwoman', 'spy'] },
   15: { t: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'monk', 'undertaker', 'virgin', ['slayer', 'ravenkeeper']], o: ['drunk', ['saint', 'recluse']], m: ['poisoner', 'scarletwoman', 'spy'] },
 }
+
+/** 피로 물든 달 (7~12인) */
+const BMR: Record<number, Tpl> = {
+  7: { t: ['grandmother', 'sailor', 'chambermaid', 'innkeeper', ['gambler', 'gossip']], o: [], m: [['devilsadvocate', 'assassin']], d: [['zombuul', 'pukka']] },
+  8: { t: ['grandmother', 'chambermaid', 'innkeeper', 'gambler', ['exorcist', 'tealady']], o: [['lunatic', 'tinker']], m: [['devilsadvocate', 'assassin']], d: [['shabaloth', 'pukka']] },
+  9: { t: ['grandmother', 'sailor', 'chambermaid', 'gossip', ['minstrel', 'fool']], o: ['lunatic', ['tinker', 'moonchild']], m: ['godfather'], d: [['po', 'shabaloth']] },
+  10: { t: ['grandmother', 'sailor', 'chambermaid', 'innkeeper', 'gambler', 'gossip', ['tealady', 'minstrel']], o: [], m: ['devilsadvocate', ['assassin', 'godfather']], d: [['shabaloth', 'po']] },
+  11: { t: ['grandmother', 'sailor', 'chambermaid', 'innkeeper', 'gambler', 'gossip', ['tealady', 'minstrel']], o: ['lunatic'], m: ['devilsadvocate', ['assassin', 'godfather']], d: [['shabaloth', 'po']] },
+  12: { t: ['grandmother', 'sailor', 'chambermaid', 'innkeeper', 'gambler', 'gossip', ['tealady', 'minstrel']], o: ['lunatic', ['tinker', 'moonchild']], m: ['devilsadvocate', ['assassin', 'godfather']], d: [['shabaloth', 'po']] },
+}
+
+/** 화단에 꽃피운 이단 (7~12인). 7인은 외지인이 없어 팡구가 못 쓰이므로 볼톡스. */
+const SV: Record<number, Tpl> = {
+  7: { t: ['clockmaker', 'flowergirl', 'sage', 'artist', ['seamstress', 'philosopher']], o: [], m: [['witch', 'eviltwin']], d: ['vortox'] },
+  8: { t: ['clockmaker', 'dreamer', 'towncrier', 'artist', ['sage', 'seamstress']], o: [['klutz', 'barber']], m: [['witch', 'cerenovus']], d: ['fanggu'] },
+  9: { t: ['clockmaker', 'flowergirl', 'towncrier', 'snakecharmer', 'sage'], o: ['klutz', ['barber', 'sweetheart']], m: [['witch', 'pithag']], d: [['fanggu', 'nodashii']] },
+  10: { t: ['clockmaker', 'dreamer', 'flowergirl', 'towncrier', 'artist', 'seamstress', ['sage', 'juggler']], o: [], m: ['witch', ['cerenovus', 'eviltwin']], d: [['vortox', 'nodashii']] },
+  11: { t: ['clockmaker', 'dreamer', 'flowergirl', 'towncrier', 'artist', 'seamstress', ['sage', 'juggler']], o: ['klutz'], m: ['witch', ['cerenovus', 'eviltwin']], d: [['vortox', 'nodashii']] },
+  12: { t: ['clockmaker', 'dreamer', 'flowergirl', 'towncrier', 'artist', 'seamstress', ['sage', 'juggler']], o: ['klutz', ['sweetheart', 'barber']], m: ['witch', ['cerenovus', 'eviltwin']], d: [['vortox', 'nodashii']] },
+}
+
+const TEMPLATES: Record<string, Record<number, Tpl>> = { tb: TB, bmr: BMR, sv: SV }
 const choose = (s: Slot) => (Array.isArray(s) ? s[Math.floor(Math.random() * s.length)] : s)
 
-function tbBag(n: number): string[] | null {
-  const tpl = TB_TEMPLATES[n]
+function templateBag(scriptId: string, n: number): string[] | null {
+  const tpl = TEMPLATES[scriptId]?.[n]
   if (!tpl) return null
   let t = tpl.t.map(choose)
   let o = tpl.o.map(choose)
   const m = tpl.m.map(choose)
+  const d = (tpl.d ?? ['imp']).map(choose)
   if (m.includes('baron')) {
-    // 남작: 외지인 +2, 마을주민 -2 (공감능력자는 남기고 줄인다)
+    // 남작: 외지인 +2, 마을주민 -2 (공감인은 남기고 줄인다)
     const droppable = shuffle(t.filter((r) => r !== 'empath')).slice(0, 2)
     t = t.filter((r) => !droppable.includes(r))
     const pool = shuffle(['drunk', 'recluse', 'saint', 'butler'].filter((r) => !o.includes(r)))
     o = [...o, ...pool.slice(0, 2)]
   }
-  return [...t, ...o, ...m, 'imp']
+  return [...t, ...o, ...m, ...d]
 }
 
-/** 인원 수에 맞춰 직업을 배정. 점철되는 혼란은 추천 구성 규칙으로, 그 외 시나리오는 인원표 안에서 무작위로. */
+/** 인원 수에 맞춰 직업을 배정. 추천 구성이 있는 시나리오·인원은 그 규칙으로, 아니면 인원표 안에서 무작위로. */
 export function randomAssign(state: HostState): HostState {
   const n = Math.min(15, Math.max(5, state.players.length))
-  let bag: string[] | null = state.scriptId === 'tb' && state.players.length >= 5 ? tbBag(n) : null
+  let bag: string[] | null = state.players.length >= 5 ? templateBag(state.scriptId, n) : null
   if (!bag) {
     const [t, o, m, d] = DISTRIBUTION[n]
     const minions = pick(state.scriptId, 'minion', m)
