@@ -12,6 +12,7 @@ export interface HostPlayer {
   afflict?: 'poisoned' | 'drunk' // 중독/취함 상태 (주정뱅이 직업은 항상 취함으로 취급)
   appear?: 'good' | 'evil' // 공감인·요리사 등에게 선/악으로 보이는 상태 (스파이, 은둔자 등)
   message: string // 이야기꾼이 이 플레이어에게 보내는 개인 메시지
+  notes?: PlayerNote[] // 능력으로 받은 정보 기록 (몇 번째 밤/낮에 받았는지 포함)
 }
 
 export type Time = 'day' | 'night'
@@ -30,6 +31,13 @@ export interface GameEvent {
   cause?: 'execution' | 'night' | 'other' // death: 사망 원인
   text?: string // 결과 메모
   voterIds?: string[] // nominate: 투표한 플레이어
+}
+
+/** 능력으로 받은 정보 한 건 */
+export interface PlayerNote {
+  day: number
+  time: Time
+  text: string
 }
 
 export interface ChatMsg {
@@ -98,7 +106,7 @@ export interface PlayerView {
   scriptId: string
   winner?: 'good' | 'evil'
   chat: ChatMsg[]
-  me: { name: string; roleId: string | null; alive: boolean; ghostVoteUsed: boolean; message: string }
+  me: { name: string; roleId: string | null; alive: boolean; ghostVoteUsed: boolean; message: string; notes: PlayerNote[] }
   seats: SeatView[]
   evil: { mates: { name: string; roleId: string }[]; bluffs: string[] } | null
 }
@@ -219,6 +227,7 @@ export function randomAssign(state: HostState): HostState {
     shownRoleId: undefined,
     afflict: undefined,
     appear: undefined,
+    notes: undefined,
     alive: true,
     nominated: false,
     ghostVoteUsed: false,
@@ -316,6 +325,7 @@ export function buildView(state: HostState, pid: string): PlayerView | null {
       alive: me.alive,
       ghostVoteUsed: me.ghostVoteUsed,
       message: me.message,
+      notes: me.notes ?? [],
     },
     seats: state.players.map((p) => ({
       sid: hash(state.code + p.id),
@@ -333,6 +343,10 @@ export type ClientMsg = { t: 'hello'; pid: string; name: string } | { t: 'chat';
 export type HostMsg = { t: 'view'; view: PlayerView } | { t: 'rejected'; reason: string }
 
 export const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+/** 지금이 몇 일차 낮/밤인지 (대기실에서 미리 설정한 정보는 1일차 밤으로 취급) */
+export const effectivePhase = (s: HostState): { day: number; time: Time } =>
+  s.phase === 'lobby' ? { day: 1, time: 'night' } : { day: s.day, time: s.time }
+
 export const makeCode = () =>
   Array.from({ length: 4 }, () => CODE_CHARS[Math.floor(Math.random() * CODE_CHARS.length)]).join('')
 export const peerIdOf = (code: string) => `botc-room-${code.toUpperCase()}`

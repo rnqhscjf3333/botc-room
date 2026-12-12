@@ -9,6 +9,7 @@ import {
   addEvent,
   randomAssign,
   afflictionOf,
+  effectivePhase,
   normalizeAppear,
   pickDrunkRole,
   randomBluffs,
@@ -82,6 +83,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const [copied, setCopied] = useState(false)
   const [checkMode, setCheckMode] = useState(false)
   const [newName, setNewName] = useState('')
+  const [hoverIdx, setHoverIdx] = useState<number | null>(null) // 대상 선택 중 마우스가 올라간 좌석
   const [selected, setSelected] = useState<string | null>(null) // 편집 모달
   const [sheetId, setSheetId] = useState<string | null>(null) // 행동 선택 시트
   const [chatId, setChatId] = useState<string | null>(null)
@@ -180,7 +182,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       unread: {},
       checks: [],
       winner: undefined,
-      players: s.players.map((p) => ({ ...p, alive: true, nominated: false, ghostVoteUsed: false, message: '' })),
+      players: s.players.map((p) => ({ ...p, alive: true, nominated: false, ghostVoteUsed: false, message: '', notes: undefined })),
     }))
   const backToLobby = () => {
     if (!confirm('게임을 종료하고 로비로 돌아갈까요? (직업 배정은 유지되지만 이번 게임의 기록과 대화는 삭제됩니다)')) return
@@ -286,12 +288,13 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   }
   const sendInfo = (d: InfoDraft, text: string) => {
     update((s) => {
+      const { day, time } = effectivePhase(s)
       const next: HostState = {
         ...s,
-        players: s.players.map((p) => (p.id === d.actorId ? { ...p, message: text } : p)),
+        players: s.players.map((p) => (p.id === d.actorId ? { ...p, message: text, notes: [...(p.notes ?? []), { day, time, text }] } : p)),
       }
       const withEvent = addEvent(next, { kind: 'ability', actorId: d.actorId, roleId: d.roleId, targetIds: d.targets, text })
-      const msg: ChatMsg = { id: uid(), from: 'host', text, day: withEvent.day, time: withEvent.time, ts: Date.now() }
+      const msg: ChatMsg = { id: uid(), from: 'host', text, day, time, ts: Date.now() }
       return { ...withEvent, chats: { ...withEvent.chats, [d.actorId]: [...(withEvent.chats[d.actorId] ?? []), msg] } }
     })
     setInfo(null)
@@ -375,6 +378,14 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         hot: e === lastEvent,
       })),
     )
+
+  // 대상 선택 중에는 이미 고른 대상과, 마우스를 올린 대상까지 흐린 화살표로 미리 보여준다
+  if (pending) {
+    const gKind = pending.kind === 'nominate' ? 'nominate' : arrowKindOf({ kind: 'ability', roleId: pending.roleId } as GameEvent)
+    const hoverId = hoverIdx != null ? state.players[hoverIdx]?.id : undefined
+    const ghosts = [...pending.picks.map((t) => ({ t, o: 0.6 })), ...(hoverId && hoverId !== pending.actorId && !pending.picks.includes(hoverId) && pending.picks.length < pending.need ? [{ t: hoverId, o: 0.4 }] : [])]
+    for (const g of ghosts) arrows.push({ id: 'ghost-' + g.t, from: pending.actorId, to: g.t, kind: gKind, roleId: pending.roleId, ghost: g.o })
+  }
 
   const pendingLabel = pending
     ? pending.kind === 'nominate'
@@ -483,6 +494,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
               <CircleTable
                 showRole
                 arrows={arrows}
+                onHover={pending ? setHoverIdx : undefined}
                 seats={state.players.map((p) => ({
                   key: p.id,
                   name: p.name,

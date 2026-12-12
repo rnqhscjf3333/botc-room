@@ -42,6 +42,39 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
     const el = scroller.current
     if (el) setPage(Math.round(el.scrollLeft / el.clientWidth))
   }
+  // 화면 어디서 시작하든(버튼 누르기가 아니라 좌우로 밀기) 넘어가도록 보강한다.
+  // 브라우저가 기본 스크롤로 처리하지 못한 가로 스와이프만 직접 페이지를 넘긴다.
+  const swipe = useRef<{ x: number; y: number; left: number } | null>(null)
+  const onTouchStart = (e: React.TouchEvent) => {
+    const t = e.touches[0]
+    swipe.current = { x: t.clientX, y: t.clientY, left: scroller.current?.scrollLeft ?? 0 }
+  }
+  const onTouchEnd = (e: React.TouchEvent) => {
+    const s = swipe.current
+    swipe.current = null
+    const el = scroller.current
+    if (!s || !el) return
+    const t = e.changedTouches[0]
+    const dx = t.clientX - s.x
+    const dy = t.clientY - s.y
+    if (Math.abs(dx) < 36 || Math.abs(dx) < Math.abs(dy) * 1.3) return
+    // 기본 스크롤/스냅이 멈출 때까지 기다린 뒤, 원래 페이지로 되돌아왔다면 스와이프 방향으로 직접 넘긴다
+    const startPage = Math.round(s.left / el.clientWidth)
+    let last = el.scrollLeft
+    let still = 0
+    const settle = window.setInterval(() => {
+      const now = el.scrollLeft
+      still = Math.abs(now - last) < 1 ? still + 1 : 0
+      last = now
+      if (still < 2) return
+      window.clearInterval(settle)
+      const cur = Math.round(now / el.clientWidth)
+      if (cur !== startPage) return // 기본 동작으로 이미 넘어감
+      const next = Math.min(pages - 1, Math.max(0, startPage + (dx < 0 ? 1 : -1)))
+      if (next !== cur) goto(next)
+    }, 60)
+    window.setTimeout(() => window.clearInterval(settle), 1500)
+  }
 
   const header = (
     <header className="player-head">
@@ -124,7 +157,7 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
         )}
       </div>
 
-      <div className="pager" ref={scroller} onScroll={onScroll} style={{ ['--pages' as string]: pages }}>
+      <div className="pager" ref={scroller} onScroll={onScroll} onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ ['--pages' as string]: pages }}>
         {playing ? (
           <>
             <section className="pane">

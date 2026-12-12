@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { phaseLabel } from '../lib/events'
 import { Icon } from '../icons'
 import { ROLES, TEAM_LABEL } from '../data/roles'
 import type { PlayerView } from '../lib/game'
@@ -79,12 +80,25 @@ export default function RoleCardPanel({
         <p className="muted small center">주변 사람이 못 보게 조심하세요. 다시 탭하면 가려져요.</p>
       )}
 
-      {shown && view.me.message && (
+      {shown && (view.me.notes.length > 0 || view.me.message) && (
         <section className="card message">
           <h3>
             <Icon name="mail" /> 이야기꾼의 메시지
           </h3>
-          <p>{view.me.message}</p>
+          {view.me.notes.length > 0 ? (
+            <ul className="notes">
+              {[...view.me.notes].reverse().map((n, i) => (
+                <li key={i}>
+                  <span className="note-when">
+                    <Icon name={n.time === 'night' ? 'moon' : 'sun'} size={13} /> {phaseLabel(n.day, n.time)}
+                  </span>
+                  <p>{n.text}</p>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p>{view.me.message}</p>
+          )}
         </section>
       )}
 

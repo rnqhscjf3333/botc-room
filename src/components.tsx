@@ -1,5 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
+import { Fragment, useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import QRCode from 'qrcode'
+import { phaseLabel } from './lib/events'
 import { Icon, SvgGlyph, type IconName } from './icons'
 import type { ChatMsg } from './lib/game'
 import { ROLES, SCRIPTS, TEAM_LABEL, getScript, type Team } from './data/roles'
@@ -181,6 +182,7 @@ export interface TableArrow {
   kind: 'nominate' | 'death' | 'revive' | 'kill' | 'protect' | 'poison' | 'info' | 'other'
   roleId?: string
   hot?: boolean // 가장 최근 이벤트 강조
+  ghost?: number // 미리보기 화살표(투명도)
 }
 
 const ARROW_COLOR: Record<TableArrow['kind'], string> = {
@@ -209,6 +211,7 @@ export function CircleTable({
   arrows,
   onSelect,
   onSwap,
+  onHover,
 }: {
   seats: TableSeat[]
   arrows?: TableArrow[]
@@ -216,6 +219,7 @@ export function CircleTable({
   showRole?: boolean
   onSelect?: (i: number) => void
   onSwap?: (a: number, b: number) => void
+  onHover?: (i: number | null) => void // 마우스가 올라간 좌석 (마우스일 때만)
 }) {
   const boxRef = useRef<HTMLDivElement>(null)
   const [drag, setDrag] = useState<{ i: number; x: number; y: number } | null>(null)
@@ -314,7 +318,7 @@ export function CircleTable({
             const mx = 0.25 * sx + 0.5 * cx + 0.25 * ex
             const my = 0.25 * sy + 0.5 * cy + 0.25 * ey
             return (
-              <g key={a.id} opacity={a.hot ? 1 : 0.75}>
+              <g key={a.id} opacity={a.ghost ?? (a.hot ? 1 : 0.75)} style={a.ghost ? { pointerEvents: 'none' } : undefined}>
                 <path d={`M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`} fill="none" stroke={color} strokeWidth={(a.kind === 'kill' ? 1.4 : 0.8) + (a.hot ? 0.3 : 0)} strokeLinecap="round" markerEnd={`url(#ah-${a.kind})`} strokeDasharray={ARROW_DASH[a.kind]} />
                 {a.roleId && a.kind !== 'nominate' ? (
                   <>
@@ -347,6 +351,8 @@ export function CircleTable({
             style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${size}%` }}
             onPointerDown={onSelect || onSwap ? (e) => down(e, i) : undefined}
             onPointerMove={move}
+            onPointerEnter={onHover ? (e) => e.pointerType === 'mouse' && onHover(i) : undefined}
+            onPointerLeave={onHover ? (e) => e.pointerType === 'mouse' && onHover(null) : undefined}
             onPointerUp={up}
             onPointerCancel={() => {
               start.current = null
@@ -408,12 +414,23 @@ export function ChatModal({
     <Modal title={title} onClose={onClose}>
       <div className="chat-log" ref={logRef}>
         {messages.length === 0 && <p className="muted small center">아직 대화가 없어요.</p>}
-        {messages.map((m) => (
-          <div key={m.id} className={`bubble ${m.from === side ? 'me' : 'other'}`}>
-            {m.text}
-            <small>{hhmm(m.ts)}</small>
-          </div>
-        ))}
+        {messages.map((m, i) => {
+          const prev = messages[i - 1]
+          const newPhase = m.day > 0 && (!prev || prev.day !== m.day || prev.time !== m.time)
+          return (
+            <Fragment key={m.id}>
+              {newPhase && (
+                <div className="chat-phase">
+                  <Icon name={m.time === 'night' ? 'moon' : 'sun'} size={12} /> {phaseLabel(m.day, m.time)}
+                </div>
+              )}
+              <div className={`bubble ${m.from === side ? 'me' : 'other'}`}>
+                {m.text}
+                <small>{hhmm(m.ts)}</small>
+              </div>
+            </Fragment>
+          )
+        })}
       </div>
       <form
         className="chat-input"
