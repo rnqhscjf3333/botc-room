@@ -518,13 +518,6 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
             </>
           ) : (
             <>
-              {!offline && (
-                <section className="card center">
-                  <h2>📱 QR로 입장</h2>
-                  <QrCode url={join} size={180} />
-                  <p className="muted small">폰 카메라로 스캔하면 이 방으로 바로 이동해요 (코드 {state.code})</p>
-                </section>
-              )}
               <section className="card">
                 <h2>1. 시나리오</h2>
                 <ScriptPicker
