@@ -3,6 +3,7 @@ import QRCode from 'qrcode'
 import { phaseLabel } from './lib/events'
 import { Icon, SvgGlyph, type IconName } from './icons'
 import type { ChatMsg } from './lib/game'
+import { SHORT } from './data/short'
 import { ROLES, SCRIPTS, TEAM_LABEL, getScript, type Team } from './data/roles'
 
 const TEAMS: Team[] = ['townsfolk', 'outsider', 'minion', 'demon']
@@ -499,7 +500,7 @@ export function RoleCard({ id, onClick }: { id: string; onClick: () => void }) {
     <button className={`role-card-mini ${r.team}`} onClick={onClick}>
       <RoleIcon id={id} size={56} />
       <b className="rc-name">{r.ko}</b>
-      <span className="rc-ab">{r.ability}</span>
+      <span className="rc-ab">{SHORT[id] ?? r.ability}</span>
     </button>
   )
 }

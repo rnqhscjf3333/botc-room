@@ -107,7 +107,7 @@ export default function RolesScreen({ onBack }: { onBack: () => void }) {
             {row.map((g, gi) => (
               <div className="role-group" key={gi}>
                 {g.ids.map((r) => (
-                  <div key={r} style={{ width: cw }}>
+                  <div key={r} className="role-slot" style={{ width: cw }}>
                     <RoleCard id={r} onClick={() => setDetail(r)} />
                   </div>
                 ))}
