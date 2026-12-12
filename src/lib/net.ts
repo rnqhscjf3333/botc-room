@@ -51,7 +51,15 @@ export function useLog() {
   return { lines, log }
 }
 
-const ICE_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] }
+// 직접 연결(STUN)이 막히는 네트워크(AP 격리, 통신사 NAT 등)를 위한 TURN 중계 서버.
+// 공개 무료 서버라 불안정할 수 있어요. 안정적으로 쓰려면 본인 TURN 계정으로 교체하세요.
+const ICE_CONFIG = {
+  iceServers: [
+    { urls: 'stun:stun.l.google.com:19302' },
+    { urls: 'stun:global.stun.twilio.com:3478' },
+    { urls: ['turn:openrelay.metered.ca:80', 'turn:openrelay.metered.ca:443', 'turn:openrelay.metered.ca:443?transport=tcp'], username: 'openrelayproject', credential: 'openrelayproject' },
+  ],
+}
 
 export type NetStatus = 'connecting' | 'online' | 'offline' | 'error'
 
@@ -110,6 +118,9 @@ export function useHost(resume: boolean) {
     const handleConn = (conn: DataConnection) => {
       let pid: string | null = null
       log('📥 플레이어 연결 요청 수신')
+      const hpc = (conn as unknown as { peerConnection?: RTCPeerConnection }).peerConnection
+      hpc?.addEventListener('iceconnectionstatechange', () => log(`호스트 ICE: ${hpc.iceConnectionState}`))
+      conn.on('open', () => log('✅ 데이터 채널 열림'))
       conn.on('data', (raw) => {
         const msg = raw as ClientMsg
         const s = stateRef.current
