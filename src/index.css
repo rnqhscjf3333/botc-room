@@ -443,3 +443,13 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .token.appear-evil:not(.dead):not(.afflict-drunk):not(.afflict-poisoned) .token-face { animation: aura-evil 2.6s ease-in-out infinite, wobble 3.2s ease-in-out infinite; }
 @keyframes aura-good { 0%,100% { box-shadow: 0 0 6px 1px rgba(143,208,255,.45), inset 0 0 12px rgba(0,0,0,.5); } 50% { box-shadow: 0 0 18px 4px rgba(143,208,255,.9), inset 0 0 12px rgba(0,0,0,.5); } }
 @keyframes aura-evil { 0%,100% { box-shadow: 0 0 6px 1px rgba(255,100,100,.45), inset 0 0 12px rgba(0,0,0,.5); } 50% { box-shadow: 0 0 18px 4px rgba(255,100,100,.9), inset 0 0 12px rgba(0,0,0,.5); } }
+
+/* 캐릭터 목록: 진영 구분 없이 한 흐름으로 이어서 배치 */
+.rc-grid.fit.flow { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); }
+.roles-legend { padding: 0 8px; gap: 14px; }
+.team-dot { display: inline-block; width: 12px; height: 4px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+.team-dot.townsfolk { background: var(--clr-townsfolk); } .team-dot.outsider { background: var(--clr-outsider); }
+.team-dot.minion { background: var(--clr-minion); } .team-dot.demon { background: var(--clr-demon); }
+.legend i.team-dot { width: 14px; height: 0; border-top: 4px solid var(--clr-border); background: none; }
+.legend i.team-dot.townsfolk { border-top-color: var(--clr-townsfolk); } .legend i.team-dot.outsider { border-top-color: var(--clr-outsider); }
+.legend i.team-dot.minion { border-top-color: var(--clr-minion); } .legend i.team-dot.demon { border-top-color: var(--clr-demon); }

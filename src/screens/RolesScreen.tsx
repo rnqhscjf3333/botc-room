@@ -10,8 +10,6 @@ export default function RolesScreen({ onBack }: { onBack: () => void }) {
   const [sid, setSid] = useState(SCRIPTS[0].id)
   const [detail, setDetail] = useState<string | null>(null)
   const script = SCRIPTS.find((s) => s.id === sid)!
-  // 진영별 카드 크기가 같도록, 가장 많은 진영의 인원수를 열 수로 쓴다 (한 줄에 다 들어감)
-  const cols = Math.max(...TEAMS.map((t) => script.roles.filter((r) => ROLES[r].team === t).length))
 
   return (
     <main className="page wide">
@@ -33,22 +31,23 @@ export default function RolesScreen({ onBack }: { onBack: () => void }) {
       </div>
       <p className="muted small">{script.name} · 카드를 누르면 자세한 설명이 나와요.</p>
 
-      {TEAMS.map((t) => {
-        const list = script.roles.filter((r) => ROLES[r].team === t)
-        if (!list.length) return null
-        return (
-          <section key={t} className="fade-in">
-            <h3 className={`grid-title ${t}`}>
-              {TEAM_LABEL[t]} ({list.length})
-            </h3>
-            <div className="rc-grid fit" style={{ ['--n' as string]: cols }}>
-              {list.map((r) => (
-                <RoleCard key={r} id={r} onClick={() => setDetail(r)} />
-              ))}
-            </div>
-          </section>
-        )
-      })}
+      {/* 진영은 줄을 나누지 않고 한 흐름으로 이어 붙이고, 카드 윗선 색으로 구분한다 */}
+      <div className="legend roles-legend">
+        {TEAMS.map((t) => {
+          const n = script.roles.filter((r) => ROLES[r].team === t).length
+          return n ? (
+            <span key={t}>
+              <i className={`team-dot ${t}`} />
+              {TEAM_LABEL[t]} {n}
+            </span>
+          ) : null
+        })}
+      </div>
+      <div className="rc-grid fit flow fade-in" key={sid}>
+        {TEAMS.flatMap((t) => script.roles.filter((r) => ROLES[r].team === t)).map((r) => (
+          <RoleCard key={r} id={r} onClick={() => setDetail(r)} />
+        ))}
+      </div>
 
       {detail && <RoleDetail id={detail} onClose={() => setDetail(null)} />}
     </main>
