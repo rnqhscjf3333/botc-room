@@ -346,3 +346,5 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .slides { display: flex; }
 .slides-track { flex: 1; min-height: 60dvh; }
 .slide { justify-content: center; }
+.ev.k-kill { border-left-color: #ff4d4d; } .ev.k-protect { border-left-color: #3fd18a; } .ev.k-poison { border-left-color: #d65cf0; }
+.ev.k-info { border-left-color: #5cb8ff; } .ev.k-other { border-left-color: #9b95fa; }

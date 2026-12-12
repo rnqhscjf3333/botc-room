@@ -150,17 +150,24 @@ export interface TableArrow {
   id: string
   from?: string // 좌석 key. 없으면 대상에 표식만 그린다(사망 등)
   to: string
-  kind: 'nominate' | 'ability' | 'death' | 'revive'
+  kind: 'nominate' | 'death' | 'revive' | 'kill' | 'protect' | 'poison' | 'info' | 'other'
   roleId?: string
   hot?: boolean // 가장 최근 이벤트 강조
 }
 
 const ARROW_COLOR: Record<TableArrow['kind'], string> = {
   nominate: '#ff9f43',
-  ability: '#9b95fa',
+  kill: '#ff4d4d',
+  protect: '#3fd18a',
+  poison: '#d65cf0',
+  info: '#5cb8ff',
+  other: '#9b95fa',
   death: '#ff5c5c',
   revive: '#4cd68a',
 }
+// 선 모양으로도 구분: 지목=긴 점선, 방어=점선, 독=파선, 살해/정보/기타=실선(살해는 더 굵게)
+const ARROW_DASH: Partial<Record<TableArrow['kind'], string>> = { nominate: '2 1.4', protect: '0.6 1.1', poison: '2.4 0.8 0.5 0.8' }
+const ARROW_GLYPH: Partial<Record<TableArrow['kind'], string>> = { nominate: '👉', kill: '🗡', protect: '🛡', poison: '☠', info: '👁', other: '✨' }
 
 /**
  * 원형 좌석 배치. 0번 좌석이 12시 방향이고 시계 방향으로 진행.
@@ -279,15 +286,18 @@ export function CircleTable({
             const my = 0.25 * sy + 0.5 * cy + 0.25 * ey
             return (
               <g key={a.id} opacity={a.hot ? 1 : 0.75}>
-                <path d={`M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`} fill="none" stroke={color} strokeWidth={a.hot ? 1.1 : 0.8} strokeLinecap="round" markerEnd={`url(#ah-${a.kind})`} strokeDasharray={a.kind === 'nominate' ? '2 1.4' : undefined} />
-                {a.kind === 'ability' && a.roleId ? (
+                <path d={`M${sx} ${sy} Q${cx} ${cy} ${ex} ${ey}`} fill="none" stroke={color} strokeWidth={(a.kind === 'kill' ? 1.4 : 0.8) + (a.hot ? 0.3 : 0)} strokeLinecap="round" markerEnd={`url(#ah-${a.kind})`} strokeDasharray={ARROW_DASH[a.kind]} />
+                {a.roleId && a.kind !== 'nominate' ? (
                   <>
                     <circle cx={mx} cy={my} r={3.2} fill="#161621" stroke={color} strokeWidth={0.5} />
                     <image href={`${import.meta.env.BASE_URL}icons/${a.roleId}.webp`} x={mx - 2.8} y={my - 2.8} width={5.6} height={5.6} />
+                    <text x={mx + 3.6} y={my - 2.4} fontSize={4} textAnchor="middle">
+                      {ARROW_GLYPH[a.kind]}
+                    </text>
                   </>
                 ) : (
                   <text x={mx} y={my + 1.6} fontSize={4.6} textAnchor="middle">
-                    {a.kind === 'nominate' ? '👉' : ''}
+                    {ARROW_GLYPH[a.kind] ?? ''}
                   </text>
                 )}
               </g>
@@ -427,5 +437,28 @@ export function RoleCard({ id, onClick }: { id: string; onClick: () => void }) {
       <b>{r.ko}</b>
       <span className="rc-ab">{r.ability}</span>
     </button>
+  )
+}
+
+/** 화살표 범례 (색 + 모양) */
+export function ArrowLegend() {
+  const items: { k: TableArrow['kind']; label: string }[] = [
+    { k: 'nominate', label: '👉 지목' },
+    { k: 'kill', label: '🗡 살해' },
+    { k: 'protect', label: '🛡 방어' },
+    { k: 'poison', label: '☠ 독·저주' },
+    { k: 'info', label: '👁 정보' },
+    { k: 'other', label: '✨ 기타' },
+  ]
+  return (
+    <div className="legend">
+      {items.map(({ k, label }) => (
+        <span key={k}>
+          <i style={{ borderColor: ARROW_COLOR[k], borderTopStyle: ARROW_DASH[k] ? 'dashed' : 'solid', borderTopWidth: k === 'kill' ? 4 : 3 }} />
+          {label}
+        </span>
+      ))}
+      <span>💀 사망 · ♻ 부활</span>
+    </div>
   )
 }

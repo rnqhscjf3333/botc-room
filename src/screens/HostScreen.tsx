@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
-import { ChatModal, CircleTable, LogPanel, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
-import { describeEvent, phaseLabel } from '../lib/events'
+import { ArrowLegend, ChatModal, CircleTable, LogPanel, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
+import { abilityKind, arrowKindOf, describeEvent, phaseLabel } from '../lib/events'
 import { PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
 import {
   addEvent,
@@ -290,7 +290,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         id: e.id + t,
         from: e.kind === 'death' || e.kind === 'revive' ? undefined : e.actorId,
         to: t,
-        kind: e.kind as TableArrow['kind'],
+        kind: arrowKindOf(e),
         roleId: e.roleId,
         hot: e === lastEvent,
       })),
@@ -414,11 +414,10 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                 onSwap={pending ? undefined : swap}
               />
             )}
+            <ArrowLegend />
             {playing && (
               <div className="legend">
-                <span><i style={{ borderColor: '#ff9f43', borderTopStyle: 'dashed' }} />지목</span>
-                <span><i style={{ borderColor: '#9b95fa' }} />능력</span>
-                <span>💀 사망 · 👉 지목됨 · 🗳 유령 투표권 · 🚫 사용함{!offline && ' · 💬 새 메시지'}</span>
+                <span>👉 지목됨 · 🗳 유령 투표권 · 🚫 사용함{!offline && ' · 💬 새 메시지'}</span>
               </div>
             )}
             {!offline && <p className="muted small">보라색 테두리 = 접속 끊김</p>}
@@ -658,7 +657,7 @@ function EventRow({
   const [draft, setDraft] = useState(e.text ?? '')
   const noteable = e.kind === 'nominate' || e.kind === 'ability' || e.kind === 'death'
   return (
-    <li className={`ev ${e.kind}`}>
+    <li className={`ev ${e.kind} ${e.kind === 'ability' ? 'k-' + abilityKind(e.roleId) : ''}`}>
       <div className="ev-main">
         <span>{describeEvent(e, players)}</span>
         {e.kind !== 'phase' && (

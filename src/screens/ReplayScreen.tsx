@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState } from 'react'
 import { ROLES } from '../data/roles'
-import { CircleTable, type TableArrow } from '../components'
-import { buildSteps, describeEvent, phaseKey, phaseLabel } from '../lib/events'
-import type { HostState } from '../lib/game'
+import { ArrowLegend, CircleTable, type TableArrow } from '../components'
+import { abilityKind, arrowKindOf, buildSteps, describeEvent, phaseKey, phaseLabel } from '../lib/events'
+import type { GameEvent, HostState } from '../lib/game'
+
+const evCls = (e: GameEvent) => (e.kind === 'ability' ? `ability k-${abilityKind(e.roleId)}` : e.kind)
 
 /** 게임 기록 재현: 낮/밤별로 이벤트를 한 단계씩 되짚어 본다. */
 export default function ReplayScreen({
@@ -85,7 +87,7 @@ export default function ReplayScreen({
         id: e.id + t,
         from: e.kind === 'death' || e.kind === 'revive' ? undefined : e.actorId,
         to: t,
-        kind: e.kind as TableArrow['kind'],
+        kind: arrowKindOf(e),
         roleId: e.roleId,
         hot,
       }))
@@ -100,7 +102,7 @@ export default function ReplayScreen({
     }
     return describeEvent(s.ev, state.players)
   }
-  const cls = (i: number) => (steps[i].type === 'chat' ? 'chat' : steps[i].type === 'event' ? (steps[i] as { ev: { kind: string } }).ev.kind : '')
+  const cls = (i: number) => (steps[i].type === 'chat' ? 'chat' : steps[i].type === 'event' ? evCls((steps[i] as { ev: GameEvent }).ev) : '')
 
   return (
     <main className="page">
@@ -152,11 +154,7 @@ export default function ReplayScreen({
               {cur + 1} / {steps.length}
             </span>
           </div>
-          <div className="legend">
-            <span><i style={{ borderColor: '#ff9f43', borderTopStyle: 'dashed' }} />지목</span>
-            <span><i style={{ borderColor: '#9b95fa' }} />능력</span>
-            <span>💀 사망 · ♻ 부활</span>
-          </div>
+          <ArrowLegend />
         </section>
 
         <aside className="card">
