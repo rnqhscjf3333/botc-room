@@ -41,6 +41,18 @@ const OFFLINE_KEY = 'botc_offline_state'
 export const hasSavedOffline = () => load<HostState>(OFFLINE_KEY) !== null
 export const clearSavedOffline = () => localStorage.removeItem(OFFLINE_KEY)
 
+/** 연결 진단 로그 (화면에서 확인용) */
+export function useLog() {
+  const [lines, setLines] = useState<string[]>([])
+  const log = useCallback((msg: string) => {
+    const t = new Date().toLocaleTimeString('ko-KR', { hour12: false })
+    setLines((l) => [...l.slice(-60), `${t} ${msg}`])
+  }, [])
+  return { lines, log }
+}
+
+const ICE_CONFIG = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:global.stun.twilio.com:3478' }] }
+
 export type NetStatus = 'connecting' | 'online' | 'offline' | 'error'
 
 /** 호스트(이야기꾼) 측: 상태를 들고 있고, 접속한 각 플레이어에게 "본인 몫"만 보낸다. */
@@ -53,6 +65,7 @@ export function useHost(resume: boolean) {
   const [error, setError] = useState('')
   const stateRef = useRef<HostState | null>(state)
   const conns = useRef(new Map<string, DataConnection>())
+  const { lines: logs, log } = useLog()
 
   const send = useCallback((pid: string) => {
     const s = stateRef.current
@@ -96,6 +109,7 @@ export function useHost(resume: boolean) {
 
     const handleConn = (conn: DataConnection) => {
       let pid: string | null = null
+      log('📥 플레이어 연결 요청 수신')
       conn.on('data', (raw) => {
         const msg = raw as ClientMsg
         const s = stateRef.current
@@ -151,9 +165,11 @@ export function useHost(resume: boolean) {
       if (cancelled) return
       const resumed = stateRef.current
       const code = resumed?.code ?? makeCode()
-      peer = new Peer(peerIdOf(code))
+      log(`시그널링 서버에 방 ${code} 등록 중…`)
+      peer = new Peer(peerIdOf(code), { config: ICE_CONFIG })
       peer.on('open', () => {
         if (cancelled) return
+        log('✅ 방 등록 완료, 입장 대기')
         if (!resumed) commit(newState(code))
         else
           commit({
@@ -168,6 +184,7 @@ export function useHost(resume: boolean) {
         peer?.reconnect()
       })
       peer.on('error', (e) => {
+        log(`PeerJS 오류 [${(e as { type?: string }).type ?? '?'}]: ${(e as Error).message ?? e}`)
         if ((e as { type?: string }).type === 'unavailable-id' && attempts < 8) {
           attempts++
           peer?.destroy()
@@ -188,14 +205,14 @@ export function useHost(resume: boolean) {
       cancelled = true
       peer?.destroy()
     }
-  }, [commit, setConnected])
+  }, [commit, setConnected, log])
 
   const kick = useCallback((pid: string) => {
     conns.current.get(pid)?.close()
     conns.current.delete(pid)
   }, [])
 
-  return { state, status, error, update, kick }
+  return { state, status, error, update, kick, logs }
 }
 
 /** 플레이어 측: 방 코드로 접속하고, 끊기면 자동 재접속. */
@@ -204,6 +221,7 @@ export function useClient(code: string, name: string) {
   const [status, setStatus] = useState<NetStatus>('connecting')
   const [error, setError] = useState('')
   const connRef = useRef<DataConnection | null>(null)
+  const { lines: logs, log } = useLog()
 
   const sendChat = useCallback((text: string) => {
     const c = connRef.current
@@ -222,13 +240,13 @@ export function useClient(code: string, name: string) {
     save(CLIENT_KEY, { code, name })
 
     let peer: Peer | null = null
-    let conn: DataConnection | null = null
     let cancelled = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let gaveUp = false
 
     const retry = (ms = 2000) => {
       if (cancelled || gaveUp) return
+      log(`${ms / 1000}초 뒤 재시도`)
       setStatus('connecting')
       clearTimeout(timer)
       timer = setTimeout(connect, ms)
@@ -236,30 +254,61 @@ export function useClient(code: string, name: string) {
 
     const connect = () => {
       if (cancelled || !peer || peer.destroyed) return
-      conn = peer.connect(peerIdOf(code), { reliable: true })
-      connRef.current = conn
-      conn.on('open', () => {
+      log(`호스트(${peerIdOf(code)})에 연결 시도`)
+      const c = peer.connect(peerIdOf(code), { reliable: true })
+      connRef.current = c
+      // 12초 안에 열리지 않으면 실패로 간주 (ICE/방화벽 문제 시 조용히 멈추는 경우 방지)
+      const to = setTimeout(() => {
+        if (!c.open && !cancelled) {
+          log('❌ 12초 내 연결 안 됨 → 같은 와이파이 기기 간 차단(AP 격리)이거나 방화벽/NAT 문제일 가능성')
+          c.close()
+          retry()
+        }
+      }, 12000)
+      const pc = (c as unknown as { peerConnection?: RTCPeerConnection }).peerConnection
+      pc?.addEventListener('iceconnectionstatechange', () => log(`ICE: ${pc.iceConnectionState}`))
+      c.on('open', () => {
+        clearTimeout(to)
+        log('✅ 호스트와 연결됨, 입장 요청 전송')
         setStatus('online')
         setError('')
-        conn?.send({ t: 'hello', pid, name } satisfies ClientMsg)
+        c.send({ t: 'hello', pid, name } satisfies ClientMsg)
       })
-      conn.on('data', (raw) => {
+      c.on('data', (raw) => {
         const msg = raw as HostMsg
         if (msg.t === 'view') setView(msg.view)
         else if (msg.t === 'rejected') {
           gaveUp = true
+          log(`호스트가 거절: ${msg.reason}`)
           setError(msg.reason)
           setStatus('error')
         }
       })
-      conn.on('close', () => retry())
-      conn.on('error', () => retry())
+      c.on('close', () => {
+        clearTimeout(to)
+        log('연결 닫힘')
+        retry()
+      })
+      c.on('error', (e) => {
+        clearTimeout(to)
+        log(`연결 오류: ${String(e)}`)
+        retry()
+      })
     }
 
-    peer = new Peer()
-    peer.on('open', connect)
+    log('시그널링 서버(PeerJS)에 접속 중…')
+    peer = new Peer({ config: ICE_CONFIG })
+    const openTimer = setTimeout(() => {
+      if (!peer?.open) log('❌ 10초 내 시그널링 서버 접속 실패 → 인터넷 연결 또는 PeerJS 서버(0.peerjs.com) 차단 여부 확인')
+    }, 10000)
+    peer.on('open', (id) => {
+      clearTimeout(openTimer)
+      log(`시그널링 접속 완료 (내 ID ${id})`)
+      connect()
+    })
     peer.on('error', (e) => {
       const type = (e as { type?: string }).type
+      log(`PeerJS 오류 [${type ?? '?'}]: ${(e as Error).message ?? e}`)
       if (type === 'peer-unavailable') {
         setError('방을 찾을 수 없어요. 코드를 확인하거나 호스트가 방을 열었는지 확인하세요.')
         retry(3000)
@@ -267,16 +316,19 @@ export function useClient(code: string, name: string) {
         retry(3000)
       }
     })
-    peer.on('disconnected', () => peer?.reconnect())
+    peer.on('disconnected', () => {
+      log('시그널링 서버와 끊김, 재접속')
+      peer?.reconnect()
+    })
 
     return () => {
       cancelled = true
       clearTimeout(timer)
       peer?.destroy()
     }
-  }, [code, name])
+  }, [code, name, log])
 
-  return { view, status, error, sendChat }
+  return { view, status, error, sendChat, logs }
 }
 
 /** 오프라인 모드: 네트워크 없이 한 기기에서 진행. 상태만 localStorage 에 저장한다. */

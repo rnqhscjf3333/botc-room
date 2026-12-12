@@ -394,3 +394,12 @@ export function QrCode({ url, size = 220 }: { url: string; size?: number }) {
   }, [url, size])
   return src ? <img className="qr" src={src} width={size} height={size} alt="방 입장 QR 코드" /> : <div className="qr" style={{ width: size, height: size }} />
 }
+
+export function LogPanel({ lines, open }: { lines: string[]; open?: boolean }) {
+  return (
+    <details className="card logpanel" open={open}>
+      <summary>🔧 연결 로그 ({lines.length})</summary>
+      <pre>{lines.length ? lines.join('\n') : '아직 로그가 없어요.'}</pre>
+    </details>
+  )
+}

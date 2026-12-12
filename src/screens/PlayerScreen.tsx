@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ROLES, getScript, TEAM_LABEL, type Team } from '../data/roles'
-import { ChatModal, CircleTable, RoleDetail, RoleIcon } from '../components'
+import { ChatModal, CircleTable, LogPanel, RoleDetail, RoleIcon } from '../components'
 import { useClient } from '../lib/net'
 import { useWakeLock } from '../lib/useWakeLock'
 import RoleCardPanel from './RoleCardPanel'
@@ -9,7 +9,7 @@ const TEAMS: Team[] = ['townsfolk', 'outsider', 'minion', 'demon']
 const TABS = ['내 직업', '좌석', '직업 목록']
 
 export default function PlayerScreen({ code, name, onExit }: { code: string; name: string; onExit: () => void }) {
-  const { view, status, error, sendChat } = useClient(code, name)
+  const { view, status, error, sendChat, logs } = useClient(code, name)
   const [shown, setShown] = useState(false)
   const [page, setPage] = useState(0)
   const [detail, setDetail] = useState<string | null>(null)
@@ -55,6 +55,7 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
             나가기
           </button>
         </section>
+        <LogPanel lines={logs} open />
       </main>
     )
   }

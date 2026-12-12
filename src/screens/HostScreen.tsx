@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
-import { ChatModal, CircleTable, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
+import { ChatModal, CircleTable, LogPanel, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { describeEvent, phaseLabel } from '../lib/events'
 import {
   addEvent,
@@ -30,6 +30,7 @@ interface HostCtl {
   error: string
   update: (fn: (s: HostState) => HostState) => void
   kick: (pid: string) => void
+  logs?: string[]
 }
 
 /** 대상 선택 중인 행동 (지목 / 직업 능력) */
@@ -54,7 +55,7 @@ function OfflineHost({ resume, onExit }: { resume: boolean; onExit: () => void }
 }
 
 function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; onExit: () => void }) {
-  const { state, status, error, update, kick } = ctl
+  const { state, status, error, update, kick, logs } = ctl
   const [copied, setCopied] = useState(false)
   const [checkMode, setCheckMode] = useState(false)
   const [newName, setNewName] = useState('')
@@ -502,6 +503,8 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
           )}
         </aside>
       </div>
+
+      {!offline && logs && <LogPanel lines={logs} />}
 
       {/* 플레이어를 눌렀을 때 나오는 행동 선택 시트 */}
       {sheet && playing && (

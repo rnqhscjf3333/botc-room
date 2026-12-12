@@ -288,3 +288,4 @@ details summary { cursor: pointer; font-weight: 600; }
 .winner.evil { background: rgba(255,92,92,.18); color: var(--clr-demon); }
 .bubble.other { align-self: flex-start; background: var(--clr-surface2); }
 .qr { background: #fff; border-radius: 12px; padding: 6px; max-width: 100%; height: auto; }
+.logpanel pre { margin: 8px 0 0; font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; color: var(--clr-muted); max-height: 40dvh; overflow-y: auto; text-align: left; }
