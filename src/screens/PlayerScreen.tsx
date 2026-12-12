@@ -21,6 +21,19 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
   const [wasAlive, setWasAlive] = useState<boolean | null>(null)
   useWakeLock()
 
+  // 새 게임이 시작되거나(대기실 → 진행) 로비로 돌아가거나 내 직업이 바뀌면 토큰을 다시 가린다
+  const gameKey = view ? `${view.phase === 'playing' ? 'p' : view.phase === 'lobby' ? 'l' : 'e'}:${view.me.roleId ?? ''}` : ''
+  const [prevKey, setPrevKey] = useState(gameKey)
+  if (gameKey !== prevKey) {
+    setPrevKey(gameKey)
+    const was = prevKey.split(':')
+    const now = gameKey.split(':')
+    // 진행 중 → 종료(결과 공개)는 그대로 두고, 그 외 변화는 가린 상태로 초기화
+    if (!(was[0] === 'p' && now[0] === 'e' && was[1] === now[1])) {
+      setShown(false)
+    }
+  }
+
   // 렌더 중 상태 비교: 살아있다가 죽은 순간에만 효과 재생
   if (view) {
     if (wasAlive !== view.me.alive) {

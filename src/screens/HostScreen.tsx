@@ -394,7 +394,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
     : ''
 
   return (
-    <main className="page">
+    <main className="page host-page">
       <header className="host-head">
         {offline ? (
           <div>
