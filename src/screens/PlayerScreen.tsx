@@ -16,8 +16,17 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
   const [chatOpen, setChatOpen] = useState(false)
   const [seen, setSeen] = useState(0) // 마지막으로 확인한 호스트 메시지 수
   const scroller = useRef<HTMLDivElement>(null)
+  const [deathFx, setDeathFx] = useState(0) // 내가 죽는 순간 효과를 한 번 재생
+  const [wasAlive, setWasAlive] = useState<boolean | null>(null)
   useWakeLock()
 
+  // 렌더 중 상태 비교: 살아있다가 죽은 순간에만 효과 재생
+  if (view) {
+    if (wasAlive !== view.me.alive) {
+      setWasAlive(view.me.alive)
+      if (wasAlive === true && !view.me.alive) setDeathFx((n) => n + 1)
+    }
+  }
   const playing = !!view && view.phase !== 'lobby'
   const ended = view?.phase === 'ended'
   const hostCount = view ? view.chat.filter((m) => m.from === 'host').length : 0
@@ -71,7 +80,7 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
     <>
       <CircleTable
         showRole={ended}
-        seats={view.seats.map((s, i) => ({ key: String(i), name: s.name, dead: !s.alive, highlight: s.isMe, roleId: s.roleId }))}
+        seats={view.seats.map((s) => ({ key: s.sid, name: s.name, dead: !s.alive, highlight: s.isMe, roleId: s.roleId }))}
         center={<span className="table-center-text">{timeLabel}</span>}
       />
       <p className="muted small center">{ended ? '게임이 끝나 모두의 직업이 공개됐어요 · ' : ''}회색 = 사망 · 보라색 테두리 = 나</p>
@@ -159,6 +168,13 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
       </div>
 
       {detail && <RoleDetail id={detail} onClose={() => setDetail(null)} />}
+
+      {deathFx > 0 && (
+        <div key={deathFx} className="death-fx" aria-hidden>
+          <span>💀</span>
+          <b>당신은 사망했습니다</b>
+        </div>
+      )}
 
       <button className="fab" onClick={() => setChatOpen(true)} aria-label="이야기꾼과 대화">
         💬{unread > 0 && <span className="unread">{unread}</span>}

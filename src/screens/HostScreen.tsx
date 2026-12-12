@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
 import { ChatModal, CircleTable, LogPanel, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { describeEvent, phaseLabel } from '../lib/events'
+import { PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
 import {
   addEvent,
   randomAssign,
@@ -40,6 +41,16 @@ interface Pending {
   roleId?: string
   need: number
   picks: string[]
+  info?: boolean // 두 명을 골라 그중 한 직업을 알려주는 정보 능력
+}
+
+/** 정보 전달 확인 창 */
+interface InfoDraft {
+  actorId: string
+  roleId: string
+  targets: string[]
+  text: string
+  choices?: { pid: string; roleId: string }[] // 직접 고르는 경우: 알려줄 직업 후보
 }
 
 export default function HostScreen({ resume, offline, onExit }: { resume: boolean; offline: boolean; onExit: () => void }) {
@@ -64,6 +75,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const [chatId, setChatId] = useState<string | null>(null)
   const [bluffSlot, setBluffSlot] = useState<number | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
+  const [info, setInfo] = useState<InfoDraft | null>(null)
   const [endOpen, setEndOpen] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
   const [replayOpen, setReplayOpen] = useState(false)
@@ -127,7 +139,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   }
   const startGame = () =>
     update((s) =>
-      addEvent({ ...s, phase: 'playing', time: 'night', day: 1, revealEvil: false, events: [], chats: {}, unread: {}, winner: undefined }, { kind: 'phase' }),
+      addEvent({ ...s, phase: 'playing', time: 'night', day: 1, revealEvil: false, winner: undefined }, { kind: 'phase' }),
     )
   const resetToLobby = () =>
     update((s) => ({
@@ -182,6 +194,10 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   // ───── 행동(지목/능력) ─────
   const startAction = (kind: Pending['kind'], actorId: string, roleId?: string) => {
     setSheetId(null)
+    if (kind === 'ability' && roleId && roleId in PAIR_INFO) {
+      setPending({ kind, actorId, roleId, need: 2, picks: [], info: true })
+      return
+    }
     const need = kind === 'nominate' ? 1 : abilityTargets(roleId ?? '')
     if (need === 0) {
       update((s) => addEvent(s, { kind, actorId, roleId, targetIds: [] }))
@@ -197,6 +213,12 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       return
     }
     const { kind, actorId, roleId } = pending
+    if (pending.info && roleId) {
+      const choices = picks.map((pid) => ({ pid, roleId: state.players.find((p) => p.id === pid)?.roleId ?? '' })).filter((c) => c.roleId)
+      setInfo({ actorId, roleId, targets: picks, text: '', choices })
+      setPending(null)
+      return
+    }
     update((s) => {
       let next = s
       if (kind === 'nominate') {
@@ -205,6 +227,28 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       return addEvent(next, { kind, actorId, roleId, targetIds: picks })
     })
     setPending(null)
+  }
+  const autoInfo = (actorId: string, roleId: string) => {
+    setSheetId(null)
+    if (roleId in PAIR_INFO) {
+      const r = autoPair(state, actorId, roleId)
+      const names = r.targets.map(nameOf)
+      setInfo({ actorId, roleId, targets: r.targets, text: pairText(roleId, names, r.shown) })
+    } else {
+      setInfo({ actorId, roleId, targets: [], text: countInfo(state, actorId, roleId) })
+    }
+  }
+  const sendInfo = (d: InfoDraft, text: string) => {
+    update((s) => {
+      const next: HostState = {
+        ...s,
+        players: s.players.map((p) => (p.id === d.actorId ? { ...p, message: text } : p)),
+      }
+      const withEvent = addEvent(next, { kind: 'ability', actorId: d.actorId, roleId: d.roleId, targetIds: d.targets, text })
+      const msg: ChatMsg = { id: uid(), from: 'host', text: `📩 ${text}`, day: withEvent.day, time: withEvent.time, ts: Date.now() }
+      return { ...withEvent, chats: { ...withEvent.chats, [d.actorId]: [...(withEvent.chats[d.actorId] ?? []), msg] } }
+    })
+    setInfo(null)
   }
   const patchEvent = (id: string, patch: Partial<GameEvent>) =>
     update((s) => ({ ...s, events: s.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
@@ -235,7 +279,9 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const timeLabel = playing ? `${state.time === 'night' ? '🌙' : '☀️'} ${phaseLabel(state.day, state.time)}` : '대기 중'
 
   // 이번 낮/밤의 이벤트 → 화살표
-  const phaseEvents = playing ? state.events.filter((e) => e.day === state.day && e.time === state.time) : []
+  const curDay = playing ? state.day : 1
+  const curTime = playing ? state.time : 'night'
+  const phaseEvents = state.events.filter((e) => e.day === curDay && e.time === curTime)
   const lastEvent = phaseEvents[phaseEvents.length - 1]
   const arrows: TableArrow[] = phaseEvents
     .filter((e) => e.kind !== 'phase')
@@ -294,7 +340,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
             <h2>
               좌석{' '}
               <span className="muted small">
-                {playing ? '· 눌러서 행동 선택 · 드래그해서 자리 바꾸기' : '· 드래그해서 자리 바꾸기 · 눌러서 편집'}
+                · 눌러서 행동 선택 · 드래그해서 자리 바꾸기
               </span>
             </h2>
 
@@ -363,8 +409,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                 onSelect={(i) => {
                   const p = state.players[i]
                   if (pending) pickTarget(p.id)
-                  else if (playing) setSheetId(p.id)
-                  else setSelected(p.id)
+                  else setSheetId(p.id)
                 }}
                 onSwap={pending ? undefined : swap}
               />
@@ -454,7 +499,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   {state.players.length}명{offline ? ' 추가됨' : ' 접속 중'}
                   {!enough && ' · 5명 이상부터 자동 배정할 수 있어요'}. 자동 배정 후 토큰을 눌러 직업을 바꿀 수 있어요.
                 </p>
-                <button className="btn primary" disabled={!enough} onClick={() => update((s) => randomAssign(s))}>
+                <button className="btn primary" disabled={!enough} onClick={() => update((s) => ({ ...randomAssign(s), events: [], chats: {}, unread: {} }))}>
                   🎲 {allAssigned ? '다시 ' : ''}자동 배정
                 </button>
                 <h3>악마의 블러프 (미지정 직업 3개)</h3>
@@ -504,17 +549,21 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         </aside>
       </div>
 
+      {info && <InfoModal d={info} state={state} onSend={(t) => sendInfo(info, t)} onClose={() => setInfo(null)} />}
+
       {!offline && logs && <LogPanel lines={logs} />}
 
       {/* 플레이어를 눌렀을 때 나오는 행동 선택 시트 */}
-      {sheet && playing && (
+      {sheet && (
         <ActionSheet
           p={sheet}
           state={state}
           offline={offline}
           onClose={() => setSheetId(null)}
           onNominate={() => startAction('nominate', sheet.id)}
+          playing={playing}
           onAbility={(roleId) => startAction('ability', sheet.id, roleId)}
+          onAuto={(roleId) => autoInfo(sheet.id, roleId)}
           onChat={() => openChat(sheet.id)}
           onEdit={() => {
             setSheetId(null)
@@ -574,11 +623,11 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
 
       {bluffSlot !== null && (
         <Modal title={`블러프 ${bluffSlot + 1} 선택`} wide onClose={() => setBluffSlot(null)}>
-          <p className="muted small">이미 배정된 직업은 선택할 수 없어요.</p>
+          <p className="muted small">이미 배정되었거나 다른 블러프로 고른 직업은 선택할 수 없어요.</p>
           <RoleGrid
             scriptId={state.scriptId}
             selected={state.bluffs[bluffSlot]}
-            disabledIds={usedRoles}
+            disabledIds={new Set([...usedRoles, ...state.bluffs.filter((b, k) => b && k !== bluffSlot)])}
             onPick={(id) => {
               const i = bluffSlot
               update((s) => {
@@ -635,8 +684,10 @@ function ActionSheet({
   state,
   offline,
   onClose,
+  playing,
   onNominate,
   onAbility,
+  onAuto,
   onChat,
   onEdit,
 }: {
@@ -644,8 +695,10 @@ function ActionSheet({
   state: HostState
   offline: boolean
   onClose: () => void
+  playing: boolean
   onNominate: () => void
   onAbility: (roleId: string) => void
+  onAuto: (roleId: string) => void
   onChat: () => void
   onEdit: () => void
 }) {
@@ -664,7 +717,7 @@ function ActionSheet({
         </div>
       </div>
       <div className="sheet-actions">
-        {state.time === 'day' && (
+        {playing && state.time === 'day' && (
           <button className="btn" onClick={onNominate}>
             <span>👉</span>
             <span>
@@ -678,7 +731,16 @@ function ActionSheet({
             <RoleIcon id={role.id} size={36} />
             <span>
               {role.ko} 능력 사용
-              <small>{targets === 0 ? '대상 지정 없이 기록' : `대상 ${targets}명을 선택`} · {role.ability.slice(0, 40)}…</small>
+              <small>{role.id in PAIR_INFO ? '좌석에서 2명을 직접 골라 알려줄 직업 선택' : targets === 0 ? '대상 지정 없이 기록' : `대상 ${targets}명을 선택`} · {role.ability.slice(0, 40)}…</small>
+            </span>
+          </button>
+        )}
+        {role && hasAuto(role.id) && (
+          <button className="btn" onClick={() => onAuto(role.id)}>
+            <span>🎲</span>
+            <span>
+              {role.ko} 정보 자동 생성
+              <small>컴퓨터가 알맞은 인원과 직업을 골라줘요 (보내기 전에 수정 가능)</small>
             </span>
           </button>
         )}
@@ -809,6 +871,65 @@ function PlayerModal({
             완료
           </button>
         </div>
+      </div>
+    </Modal>
+  )
+}
+
+function InfoModal({
+  d,
+  state,
+  onSend,
+  onClose,
+}: {
+  d: InfoDraft
+  state: HostState
+  onSend: (text: string) => void
+  onClose: () => void
+}) {
+  const [text, setText] = useState(d.text)
+  const actor = state.players.find((p) => p.id === d.actorId)
+  const nm = (id: string) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const names = d.targets.map(nm)
+  const role = ROLES[d.roleId]
+  return (
+    <Modal title={`${role.ko} 정보 → ${actor?.name ?? ''}`} onClose={onClose}>
+      {d.choices && (
+        <>
+          <p className="muted small">
+            선택한 두 사람 중, 어느 쪽의 직업을 알려줄까요? (알려줄 직업이 없으면 「없음」)
+          </p>
+          <div className="role-grid">
+            {d.choices.map((c) => (
+              <button key={c.pid} className="role-cell" onClick={() => setText(pairText(d.roleId, names, c.roleId))}>
+                <RoleIcon id={c.roleId} size={52} />
+                <span>
+                  {nm(c.pid)}
+                  <br />
+                  {ROLES[c.roleId].ko}
+                </span>
+              </button>
+            ))}
+            <button className="role-cell" onClick={() => setText(pairText(d.roleId, names, null))}>
+              <span style={{ fontSize: '2rem' }}>🚫</span>
+              <span>없음</span>
+            </button>
+          </div>
+        </>
+      )}
+      <label>
+        {actor?.name}에게 보낼 정보 <span className="muted small">(수정할 수 있어요)</span>
+        <textarea rows={3} value={text} onChange={(e) => setText(e.target.value)} placeholder="위에서 알려줄 직업을 고르세요" />
+      </label>
+      <p className="muted small">{state.players.some((p) => p.roleId && ROLES[p.roleId].id === 'drunk') ? '※ 중독·취함 등으로 거짓 정보를 줘야 하면 문장을 직접 고치세요.' : ''}</p>
+      <div className="row">
+        <span className="spacer" />
+        <button className="btn" onClick={onClose}>
+          취소
+        </button>
+        <button className="btn primary" disabled={!text.trim()} onClick={() => onSend(text.trim())}>
+          📩 보내기
+        </button>
       </div>
     </Modal>
   )

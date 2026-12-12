@@ -62,12 +62,23 @@ export const normalize = (s: HostState): HostState => ({
   players: s.players.map((p) => ({ ...p, ghostVoteUsed: p.ghostVoteUsed ?? false })),
 })
 
+const hash = (str: string) => {
+  let h = 5381
+  for (let i = 0; i < str.length; i++) h = ((h << 5) + h + str.charCodeAt(i)) | 0
+  return (h >>> 0).toString(36)
+}
+
 export const addEvent = (s: HostState, e: Partial<GameEvent> & { kind: EventKind }): HostState => ({
   ...s,
-  events: [...s.events, { id: uid(), ts: Date.now(), day: s.day, time: s.time, targetIds: [], ...e }],
+  events: [
+    ...s.events,
+    // 게임 시작 전(로비)에 미리 설정한 정보는 1일차 밤 기록으로 넣는다
+    { id: uid(), ts: Date.now(), day: s.phase === 'lobby' ? 1 : s.day, time: s.phase === 'lobby' ? 'night' : s.time, targetIds: [], ...e },
+  ],
 })
 
 export interface SeatView {
+  sid: string // 좌석 식별자(애니메이션용, 실제 id 와 무관)
   name: string
   alive: boolean
   nominated: boolean
@@ -176,6 +187,7 @@ export function buildView(state: HostState, pid: string): PlayerView | null {
       message: me.message,
     },
     seats: state.players.map((p) => ({
+      sid: hash(state.code + p.id),
       name: p.name,
       alive: p.alive,
       nominated: p.nominated,

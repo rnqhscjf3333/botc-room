@@ -1,13 +1,16 @@
 import { useState } from 'react'
+import { ClockLogo } from '../components'
 import { clearSavedOffline, clearSavedRoom, hasSavedOffline, hasSavedRoom } from '../lib/net'
 
 interface Props {
+  onIntro: () => void
+  onRoles: () => void
   lastJoin: { code: string; name: string } | null
   onHost: (resume: boolean, offline: boolean) => void
   onJoin: (code: string, name: string) => void
 }
 
-export default function Home({ lastJoin, onHost, onJoin }: Props) {
+export default function Home({ onIntro, onRoles, lastJoin, onHost, onJoin }: Props) {
   const urlCode = new URLSearchParams(location.hash.replace(/^#/, '')).get('join') ?? ''
   const [code, setCode] = useState((urlCode || lastJoin?.code || '').toUpperCase())
   const [name, setName] = useState(lastJoin?.name ?? '')
@@ -19,9 +22,19 @@ export default function Home({ lastJoin, onHost, onJoin }: Props) {
   return (
     <main className="page narrow">
       <h1 className="title">
-        <span className="drop">🩸</span> 시계탑에 흐른 피
+        <ClockLogo size={72} />
+        시계탑에 흐른 피
         <small>파티룸 도우미</small>
       </h1>
+
+      <div className="row home-links">
+        <button className="btn" style={{ flex: 1 }} onClick={onIntro}>
+          🎴 게임 소개
+        </button>
+        <button className="btn" style={{ flex: 1 }} onClick={onRoles}>
+          📖 캐릭터 목록
+        </button>
+      </div>
 
       <section className="card">
         <h2>방 들어가기</h2>

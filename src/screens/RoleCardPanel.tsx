@@ -1,6 +1,6 @@
 import { ROLES, TEAM_LABEL } from '../data/roles'
 import type { PlayerView } from '../lib/game'
-import { RoleIcon } from '../components'
+import { ClockLogo, RoleIcon } from '../components'
 
 /** 내 직업 카드(뒤집기 애니메이션) + 개인 메시지 + 악 팀 정보. 온라인 플레이어/오프라인 토큰 확인 공용. */
 export default function RoleCardPanel({
@@ -34,7 +34,7 @@ export default function RoleCardPanel({
       >
         <div className="flip-inner">
           <div className="flip-face flip-front">
-            <div className="card-back-art">🩸</div>
+            <div className="card-back-art"><ClockLogo size={84} /></div>
             <p>탭해서 내 직업 확인</p>
             <p className="muted small">주변 사람이 못 보게 조심하세요. 다시 탭하면 가려져요.</p>
           </div>

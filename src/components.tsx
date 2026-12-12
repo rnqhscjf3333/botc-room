@@ -403,3 +403,29 @@ export function LogPanel({ lines, open }: { lines: string[]; open?: boolean }) {
     </details>
   )
 }
+
+/** 시계탑 로고 (피 아이콘 대체) */
+export function ClockLogo({ size = 64 }: { size?: number }) {
+  return (
+    <svg className="clock-logo" width={size} height={size} viewBox="0 0 64 64" aria-hidden>
+      <path d="M22 60V26l10-14 10 14v34z" fill="#1e1e2e" stroke="#9b95fa" strokeWidth="2" strokeLinejoin="round" />
+      <path d="M32 4v8" stroke="#9b95fa" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="32" cy="34" r="9" fill="#0e0e14" stroke="#e2c675" strokeWidth="2" />
+      <path d="M32 28v6l4 3" fill="none" stroke="#e2c675" strokeWidth="2" strokeLinecap="round" />
+      <rect x="28" y="48" width="8" height="12" rx="4" fill="#0e0e14" stroke="#9b95fa" strokeWidth="1.5" />
+      <path d="M6 60h52" stroke="#9b95fa" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  )
+}
+
+/** 직업 카드: 아이콘 + 이름 + 짧은 능력(2줄). 누르면 상세 */
+export function RoleCard({ id, onClick }: { id: string; onClick: () => void }) {
+  const r = ROLES[id]
+  return (
+    <button className={`role-card-mini ${r.team}`} onClick={onClick}>
+      <RoleIcon id={id} size={56} />
+      <b>{r.ko}</b>
+      <span className="rc-ab">{r.ability}</span>
+    </button>
+  )
+}

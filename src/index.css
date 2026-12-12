@@ -289,3 +289,60 @@ details summary { cursor: pointer; font-weight: 600; }
 .bubble.other { align-self: flex-start; background: var(--clr-surface2); }
 .qr { background: #fff; border-radius: 12px; padding: 6px; max-width: 100%; height: auto; }
 .logpanel pre { margin: 8px 0 0; font-size: 0.72rem; white-space: pre-wrap; word-break: break-all; color: var(--clr-muted); max-height: 40dvh; overflow-y: auto; text-align: left; }
+
+/* ───────── 분위기 / 폰트 ───────── */
+body { background: radial-gradient(1200px 600px at 50% -10%, #1b1840 0%, var(--clr-bg) 60%) fixed; }
+h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum Myeongjo', 'AppleMyungjo', Georgia, serif; }
+.card { box-shadow: 0 2px 14px rgba(0,0,0,.35); }
+.title { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.clock-logo { filter: drop-shadow(0 0 12px rgba(155,149,250,.5)); animation: float 4s ease-in-out infinite; }
+@keyframes float { 50% { transform: translateY(-4px); } }
+.home-links .btn { font-size: 1rem; }
+.token-face { box-shadow: 0 3px 10px rgba(0,0,0,.55), inset 0 0 12px rgba(0,0,0,.5); background: radial-gradient(circle at 35% 30%, #2c2c44, #14141f 70%); }
+.role-icon { filter: drop-shadow(0 1px 2px rgba(0,0,0,.6)); }
+.flip-back { box-shadow: 0 0 30px rgba(226,198,117,.15) inset; }
+.flip-back::before { content: ''; position: absolute; inset: 8px; border: 1px solid rgba(226,198,117,.35); border-radius: 12px; pointer-events: none; }
+.flip-face { position: relative; }
+.fade-in { animation: fadein .45s ease both; }
+@keyframes fadein { from { opacity: 0; transform: translateY(8px); } }
+
+/* ───────── 직업 미니 카드 (목록) ───────── */
+.rc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.role-card-mini { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 10px; background: var(--clr-surface); color: var(--clr-text); border: 1px solid var(--clr-border); border-top: 3px solid var(--clr-border); border-radius: 14px; font: inherit; cursor: pointer; text-align: center; transition: transform .15s, border-color .15s; }
+.role-card-mini:hover { transform: translateY(-3px); }
+.role-card-mini.townsfolk { border-top-color: var(--clr-townsfolk); } .role-card-mini.outsider { border-top-color: var(--clr-outsider); }
+.role-card-mini.minion { border-top-color: var(--clr-minion); } .role-card-mini.demon { border-top-color: var(--clr-demon); }
+.rc-ab { color: var(--clr-muted); font-size: 0.74rem; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; word-break: keep-all; }
+
+/* ───────── 소개 슬라이드 ───────── */
+.intro { min-height: 100dvh; }
+.slides { overflow: hidden; flex: 1; border-radius: 18px; }
+.slides-track { display: flex; height: 100%; transition: transform .45s cubic-bezier(.4,.1,.2,1); }
+.slide { flex: 0 0 100%; padding: 28px 22px; display: flex; flex-direction: column; gap: 14px; background: var(--clr-surface); border: 1px solid var(--clr-border); border-radius: 18px; }
+.slide h2 { font-size: 1.5rem; }
+.slide-icon { display: flex; justify-content: center; padding: 8px 0; }
+.intro-emoji { font-size: 4.2rem; line-height: 1; }
+.slide-lead { font-size: 1.05rem; margin: 0; color: var(--clr-accent-hover); }
+.slide ul { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px; }
+.slide li { line-height: 1.55; word-break: keep-all; }
+
+/* ───────── 좌석 이동 / 사망 연출 ───────── */
+.token:not(.dragging) { transition: left .6s cubic-bezier(.3,.8,.3,1), top .6s cubic-bezier(.3,.8,.3,1); }
+.token.dead .token-face { animation: die 1.2s ease-out both; }
+@keyframes die {
+  0% { transform: scale(1); filter: none; opacity: 1; }
+  15% { transform: scale(1.22) rotate(-4deg); filter: brightness(2.2) drop-shadow(0 0 14px #ff3b3b); }
+  35% { transform: scale(1.1) rotate(4deg); }
+  100% { transform: scale(1); filter: grayscale(1); opacity: .55; }
+}
+.token.dead::after { content: '💀'; position: absolute; left: 50%; top: 0; font-size: 1.5rem; transform: translate(-50%, 0); opacity: 0; animation: skull 1.6s ease-out both; pointer-events: none; z-index: 5; }
+@keyframes skull { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); } 25% { opacity: 1; transform: translate(-50%, -8px) scale(1.4); } 100% { opacity: 0; transform: translate(-50%, -36px) scale(1); } }
+.death-fx { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle, rgba(120,0,0,.85), rgba(0,0,0,.92)); pointer-events: none; animation: deathfx 3.2s ease both; }
+.death-fx span { font-size: 6rem; animation: shake .5s ease 2; }
+.death-fx b { font-size: 1.4rem; font-family: 'Noto Serif KR', serif; }
+@keyframes deathfx { 0% { opacity: 0; } 12% { opacity: 1; } 75% { opacity: 1; } 100% { opacity: 0; } }
+@keyframes shake { 25% { transform: rotate(-8deg) scale(1.1); } 75% { transform: rotate(8deg) scale(1.1); } }
+@media (prefers-reduced-motion: reduce) { .token, .token.dead .token-face, .token.dead::after, .clock-logo { animation: none !important; transition: none !important; } }
+.slides { display: flex; }
+.slides-track { flex: 1; min-height: 60dvh; }
+.slide { justify-content: center; }
