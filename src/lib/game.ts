@@ -127,18 +127,59 @@ const shuffle = <T,>(a: T[]): T[] => {
 const pick = (scriptId: string, team: Team, n: number) =>
   shuffle(getScript(scriptId).roles.filter((r) => ROLES[r].team === team)).slice(0, n)
 
-/** 인원 수에 맞춰 랜덤 배정. 남작이 뽑히면 외지인 +2, 마을주민 -2 로 보정. */
+type Slot = string | string[] // 배열이면 그중 하나를 무작위로
+
+/**
+ * 점철되는 혼란(TB) 인원별 추천 구성. 고정 직업 + "A 또는 B" 칸으로 이루어져 있어
+ * 매번 다르지만 균형 잡힌 조합이 나온다. (정보직 1~2개는 항상 포함)
+ * 가이드의 「광대」는 이 시나리오에 없어서 처녀/까마귀지기로 대체했다.
+ */
+const TB_TEMPLATES: Record<number, { t: Slot[]; o: Slot[]; m: Slot[] }> = {
+  5: { t: [['washerwoman', 'investigator'], 'empath', ['fortuneteller', 'slayer']], o: [], m: [['poisoner', 'scarletwoman']] },
+  6: { t: [['chef', 'washerwoman'], 'empath', ['slayer', 'ravenkeeper']], o: [['drunk', 'saint']], m: [['poisoner', 'spy']] },
+  7: { t: ['washerwoman', 'investigator', 'empath', 'fortuneteller', ['slayer', 'monk']], o: [], m: [['poisoner', 'scarletwoman']] },
+  8: { t: ['washerwoman', 'investigator', 'empath', 'fortuneteller', ['slayer', 'undertaker']], o: [['drunk', 'recluse']], m: [['poisoner', 'spy']] },
+  9: { t: [['chef', 'washerwoman'], 'investigator', 'empath', 'fortuneteller', ['slayer', 'monk']], o: ['drunk', ['recluse', 'saint']], m: [['poisoner', 'scarletwoman']] },
+  10: { t: ['washerwoman', 'investigator', ['chef', 'librarian'], 'empath', 'fortuneteller', ['undertaker', 'monk'], ['slayer', 'virgin']], o: [], m: ['poisoner', ['scarletwoman', 'spy']] },
+  11: { t: ['washerwoman', 'investigator', 'empath', 'fortuneteller', 'monk', ['undertaker', 'ravenkeeper'], ['slayer', 'virgin']], o: [['drunk', 'recluse']], m: ['poisoner', ['spy', 'scarletwoman']] },
+  12: { t: [['washerwoman', 'librarian'], 'investigator', 'chef', 'empath', 'fortuneteller', 'monk', ['slayer', 'virgin']], o: ['drunk', ['recluse', 'saint']], m: ['poisoner', ['scarletwoman', 'spy']] },
+  13: { t: ['washerwoman', 'librarian', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'monk', ['slayer', 'virgin']], o: [], m: ['poisoner', 'scarletwoman', ['spy', 'baron']] },
+  14: { t: ['washerwoman', 'ravenkeeper', 'investigator', 'chef', 'empath', 'fortuneteller', 'undertaker', 'monk', ['slayer', 'virgin']], o: [['drunk', 'recluse']], m: ['poisoner', 'scarletwoman', 'spy'] },
+  15: { t: ['washerwoman', 'investigator', 'chef', 'empath', 'fortuneteller', 'monk', 'undertaker', 'virgin', ['slayer', 'ravenkeeper']], o: ['drunk', ['saint', 'recluse']], m: ['poisoner', 'scarletwoman', 'spy'] },
+}
+const choose = (s: Slot) => (Array.isArray(s) ? s[Math.floor(Math.random() * s.length)] : s)
+
+function tbBag(n: number): string[] | null {
+  const tpl = TB_TEMPLATES[n]
+  if (!tpl) return null
+  let t = tpl.t.map(choose)
+  let o = tpl.o.map(choose)
+  const m = tpl.m.map(choose)
+  if (m.includes('baron')) {
+    // 남작: 외지인 +2, 마을주민 -2 (공감능력자는 남기고 줄인다)
+    const droppable = shuffle(t.filter((r) => r !== 'empath')).slice(0, 2)
+    t = t.filter((r) => !droppable.includes(r))
+    const pool = shuffle(['drunk', 'recluse', 'saint', 'butler'].filter((r) => !o.includes(r)))
+    o = [...o, ...pool.slice(0, 2)]
+  }
+  return [...t, ...o, ...m, 'imp']
+}
+
+/** 인원 수에 맞춰 직업을 배정. 점철되는 혼란은 추천 구성 규칙으로, 그 외 시나리오는 인원표 안에서 무작위로. */
 export function randomAssign(state: HostState): HostState {
   const n = Math.min(15, Math.max(5, state.players.length))
-  const [t, o, m, d] = DISTRIBUTION[n]
-  const minions = pick(state.scriptId, 'minion', m)
-  const baron = minions.includes('baron') ? 2 : 0
-  const bag = [
-    ...pick(state.scriptId, 'townsfolk', Math.max(0, t - baron)),
-    ...pick(state.scriptId, 'outsider', o + baron),
-    ...minions,
-    ...pick(state.scriptId, 'demon', d),
-  ]
+  let bag: string[] | null = state.scriptId === 'tb' && state.players.length >= 5 ? tbBag(n) : null
+  if (!bag) {
+    const [t, o, m, d] = DISTRIBUTION[n]
+    const minions = pick(state.scriptId, 'minion', m)
+    const baron = minions.includes('baron') ? 2 : 0
+    bag = [
+      ...pick(state.scriptId, 'townsfolk', Math.max(0, t - baron)),
+      ...pick(state.scriptId, 'outsider', o + baron),
+      ...minions,
+      ...pick(state.scriptId, 'demon', d),
+    ]
+  }
   const shuffled = shuffle(bag)
   const players = state.players.map((p, i) => ({
     ...p,
