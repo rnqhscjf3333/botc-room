@@ -1,3 +1,4 @@
+import { useId } from 'react'
 import { Icon } from '../icons'
 import { ROLES, TEAM_LABEL } from '../data/roles'
 import type { PlayerView } from '../lib/game'
@@ -15,6 +16,7 @@ export default function RoleCardPanel({
 }) {
   const role = view.me.roleId ? ROLES[view.me.roleId] : undefined
   const flipped = shown && !!role
+  const pid = 'tok' + useId().replace(/[^a-zA-Z0-9]/g, '')
   return (
     <>
       {!view.me.alive && (
@@ -25,35 +27,57 @@ export default function RoleCardPanel({
         </div>
       )}
 
+      {/* 실제 토큰처럼 둥근 원형 — 탭하면 뒤집혀서 직업이 보인다 */}
       <div
-        className={`flip ${flipped ? 'flipped' : ''}`}
+        className={`token-flip ${flipped ? 'flipped' : ''}`}
         onClick={onToggle}
         role="button"
         tabIndex={0}
         aria-pressed={flipped}
+        aria-label={flipped ? '내 직업 가리기' : '내 직업 확인'}
         onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && onToggle()}
       >
-        <div className="flip-inner">
-          <div className="flip-face flip-front">
-            <div className="card-back-art"><ClockLogo size={84} /></div>
-            <p>탭해서 내 직업 확인</p>
-            <p className="muted small">주변 사람이 못 보게 조심하세요. 다시 탭하면 가려져요.</p>
+        <div className="tf-inner">
+          <div className="tf-face tf-front">
+            <ClockLogo size={88} />
+            <span>탭해서 확인</span>
           </div>
-          <div className={`flip-face flip-back ${role ? role.team : ''}`}>
+          <div className={`tf-face tf-back ${role ? role.team : ''}`}>
             {role && (
               <>
-                <RoleIcon id={role.id} size={120} />
-                <div className="team-label">{TEAM_LABEL[role.team]}</div>
-                <h2 className="role-name">{role.ko}</h2>
-                <div className="muted small">{role.en}</div>
-                <p className="ability">{role.ability}</p>
-                {role.ability.includes('*') && <p className="muted small">* 첫날 밤에는 해당되지 않습니다</p>}
-                <p className="muted small">탭하면 가려져요</p>
+                <RoleIcon id={role.id} size={160} />
+                <svg className="tf-text" viewBox="0 0 200 200" aria-hidden="true">
+                  <defs>
+                    <path id={`${pid}-top`} d="M 30 100 A 70 70 0 0 1 170 100" />
+                    <path id={`${pid}-bot`} d="M 22 100 A 78 78 0 0 0 178 100" />
+                  </defs>
+                  <text className="tf-team">
+                    <textPath href={`#${pid}-top`} startOffset="50%" textAnchor="middle">
+                      {TEAM_LABEL[role.team]}
+                    </textPath>
+                  </text>
+                  <text className="tf-name" style={{ fontSize: role.ko.length > 5 ? 15 : 18 }}>
+                    <textPath href={`#${pid}-bot`} startOffset="50%" textAnchor="middle">
+                      {role.ko}
+                    </textPath>
+                  </text>
+                </svg>
               </>
             )}
           </div>
         </div>
       </div>
+
+      {flipped && role ? (
+        <section className={`card token-info ${role.team}`}>
+          <h2 className="role-name">{role.ko}</h2>
+          <div className="muted small">{role.en}</div>
+          <p className="ability">{role.ability}</p>
+          <p className="muted small">토큰을 탭하면 가려져요</p>
+        </section>
+      ) : (
+        <p className="muted small center">주변 사람이 못 보게 조심하세요. 다시 탭하면 가려져요.</p>
+      )}
 
       {shown && view.me.message && (
         <section className="card message">

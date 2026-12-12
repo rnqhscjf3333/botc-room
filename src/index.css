@@ -453,3 +453,24 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .legend i.team-dot { width: 14px; height: 0; border-top: 4px solid var(--clr-border); background: none; }
 .legend i.team-dot.townsfolk { border-top-color: var(--clr-townsfolk); } .legend i.team-dot.outsider { border-top-color: var(--clr-outsider); }
 .legend i.team-dot.minion { border-top-color: var(--clr-minion); } .legend i.team-dot.demon { border-top-color: var(--clr-demon); }
+
+/* ───────── 원형 직업 토큰 (실제 토큰처럼) ───────── */
+.token-flip { width: min(78vw, 300px); aspect-ratio: 1; margin: 6px auto; perspective: 1200px; cursor: pointer; user-select: none; -webkit-tap-highlight-color: transparent; }
+.tf-inner { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .8s cubic-bezier(.4, .2, .2, 1); }
+.token-flip.flipped .tf-inner { transform: rotateY(180deg); }
+.tf-face { position: absolute; inset: 0; border-radius: 50%; backface-visibility: hidden; -webkit-backface-visibility: hidden; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; box-shadow: 0 10px 28px rgba(0,0,0,.6), inset 0 0 24px rgba(0,0,0,.55); }
+.tf-front { background: radial-gradient(circle at 35% 30%, #2f2f4a, #12121c 72%); border: 7px solid #3a3a58; outline: 2px solid rgba(226,198,117,.45); outline-offset: -16px; color: var(--clr-muted); font-size: .85rem; }
+.tf-back { transform: rotateY(180deg); background: radial-gradient(circle at 35% 30%, #2c2c44, #11111a 75%); border: 9px solid var(--clr-border); }
+.tf-back::before { content: ''; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid rgba(226,198,117,.4); pointer-events: none; }
+.tf-back.townsfolk { border-color: var(--clr-townsfolk); } .tf-back.outsider { border-color: var(--clr-outsider); }
+.tf-back.minion { border-color: var(--clr-minion); } .tf-back.demon { border-color: var(--clr-demon); }
+.tf-back .role-icon { width: 56% !important; height: 56% !important; margin-top: -2%; border-radius: 50%; box-shadow: 0 2px 10px rgba(0,0,0,.6); }
+.tf-text { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.tf-name { fill: #f1e3b0; font-family: var(--font-serif, 'Noto Serif KR', serif); font-weight: 800; letter-spacing: .06em; paint-order: stroke; stroke: rgba(0,0,0,.7); stroke-width: 2px; }
+.tf-team { fill: rgba(226,198,117,.85); font-size: 9px; letter-spacing: .12em; font-weight: 700; }
+.token-info { text-align: center; display: flex; flex-direction: column; gap: 4px; align-items: center; border-top: 3px solid var(--clr-border); }
+.token-info.townsfolk { border-top-color: var(--clr-townsfolk); } .token-info.outsider { border-top-color: var(--clr-outsider); }
+.token-info.minion { border-top-color: var(--clr-minion); } .token-info.demon { border-top-color: var(--clr-demon); }
+.token-info .ability { margin: 6px 0 0; line-height: 1.6; word-break: keep-all; }
+.center { text-align: center; }
+@media (prefers-reduced-motion: reduce) { .tf-inner { transition: none; } }
