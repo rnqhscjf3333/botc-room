@@ -820,6 +820,10 @@ function ActionSheet({
           <div className="muted small">{p.roleId ? TEAM_LABEL[ROLES[p.roleId].team] : ''}</div>
         </div>
       </div>
+      {p.roleId && <p className="sheet-ability">{ROLES[p.roleId].ability}</p>}
+      {p.shownRoleId && p.shownRoleId !== p.roleId && (
+        <p className="muted small">본인은 「{ROLES[p.shownRoleId].ko}」(으)로 알고 있어요.</p>
+      )}
       <div className="sheet-actions">
         {playing && state.time === 'day' && (
           <button className="btn" onClick={onNominate}>
@@ -889,8 +893,26 @@ function PlayerModal({
   onClose: () => void
 }) {
   const [tab, setTab] = useState<'role' | 'shown'>('role')
-  const role = p.roleId ? ROLES[p.roleId] : undefined
+  // 편집 내용은 「완료」를 눌러야 적용된다. 그냥 닫으면(✕, 바깥, Esc, 취소) 모두 버려진다.
+  const [draft, setDraft] = useState<Partial<HostPlayer> & { cause?: GameEvent['cause'] }>({})
+  const dp = { ...p, ...draft } as HostPlayer
+  const patch = (x: Partial<HostPlayer>) => setDraft((d) => ({ ...d, ...x }))
+  const role = dp.roleId ? ROLES[dp.roleId] : undefined
   const script = getScript(state.scriptId)
+  const pickRole = (id: string) => {
+    const used = new Set(state.players.filter((q) => q.id !== p.id).flatMap((q) => [q.roleId, q.shownRoleId].filter(Boolean) as string[]))
+    patch({ roleId: id, shownRoleId: id === 'drunk' ? pickDrunkRole(state.scriptId, used) : undefined })
+  }
+  const dirty = Object.keys(draft).length > 0
+  const save = () => {
+    const keys = ['roleId', 'shownRoleId', 'afflict', 'ghostVoteUsed', 'nominated', 'message'] as const
+    const changed: Record<string, unknown> = {}
+    for (const k of keys) if (k in draft && draft[k] !== p[k]) changed[k] = draft[k]
+    if ('roleId' in changed) changed.shownRoleId = dp.shownRoleId // 직업이 바뀔 때 보이는 직업도 함께 확정
+    if (dp.alive !== p.alive) onSetAlive(dp.alive, draft.cause)
+    if (Object.keys(changed).length) onPatch(changed as Partial<HostPlayer>)
+    onClose()
+  }
 
   return (
     <Modal wide onClose={onClose} title={<>{p.name}{!offline && <span className={`dot inline ${p.connected ? 'on' : ''}`} />}</>}>
@@ -911,31 +933,33 @@ function PlayerModal({
           )}
         </div>
 
+        {dirty && <p className="notice small">수정한 내용은 「완료」를 눌러야 적용돼요. 그냥 닫으면 취소돼요.</p>}
+        {draft.alive === false && p.alive && <p className="muted small">완료하면 사망 처리돼요.</p>}
         <div className="pm-flags">
-          {p.alive ? (
+          {dp.alive ? (
             <>
-              <button className="btn" onClick={() => onSetAlive(false, 'execution')}>⚖ 처형으로 사망</button>
-              <button className="btn" onClick={() => onSetAlive(false, 'night')}>🌙 밤에 사망</button>
-              <button className="btn" onClick={() => onSetAlive(false, 'other')}>💀 기타 사망</button>
+              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'execution' }))}>⚖ 처형으로 사망</button>
+              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'night' }))}>🌙 밤에 사망</button>
+              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'other' }))}>💀 기타 사망</button>
             </>
           ) : (
             <>
-              <button className="btn on" onClick={() => onSetAlive(true)}>♻ 부활 처리</button>
+              <button className="btn on" onClick={() => setDraft((d) => ({ ...d, alive: true, cause: undefined }))}>♻ 부활 처리</button>
               <label className="check">
-                <input type="checkbox" checked={p.ghostVoteUsed} onChange={(e) => onPatch({ ghostVoteUsed: e.target.checked })} />
+                <input type="checkbox" checked={dp.ghostVoteUsed} onChange={(e) => patch({ ghostVoteUsed: e.target.checked })} />
                 유령 투표권 사용함
               </label>
             </>
           )}
-          <button className={`btn ${p.afflict === 'drunk' || p.roleId === 'drunk' ? 'on' : ''}`} disabled={p.roleId === 'drunk'} onClick={() => onPatch({ afflict: p.afflict === 'drunk' ? undefined : 'drunk' })} title={p.roleId === 'drunk' ? '주정뱅이는 항상 취해 있어요' : ''}>
+          <button className={`btn ${dp.afflict === 'drunk' || dp.roleId === 'drunk' ? 'on' : ''}`} disabled={dp.roleId === 'drunk'} onClick={() => patch({ afflict: dp.afflict === 'drunk' ? undefined : 'drunk' })} title={dp.roleId === 'drunk' ? '주정뱅이는 항상 취해 있어요' : ''}>
             🍺 취함
           </button>
-          <button className={`btn ${p.afflict === 'poisoned' ? 'on' : ''}`} onClick={() => onPatch({ afflict: p.afflict === 'poisoned' ? undefined : 'poisoned' })}>
+          <button className={`btn ${dp.afflict === 'poisoned' ? 'on' : ''}`} onClick={() => patch({ afflict: dp.afflict === 'poisoned' ? undefined : 'poisoned' })}>
             ☠️ 중독
           </button>
           {playing && (
-            <button className={`btn ${p.nominated ? 'on' : ''}`} onClick={() => onPatch({ nominated: !p.nominated })}>
-              👉 {p.nominated ? '지목됨' : '지목됨으로 표시'}
+            <button className={`btn ${dp.nominated ? 'on' : ''}`} onClick={() => patch({ nominated: !dp.nominated })}>
+              👉 {dp.nominated ? '지목됨' : '지목됨으로 표시'}
             </button>
           )}
         </div>
@@ -945,9 +969,9 @@ function PlayerModal({
             개인 메시지 <span className="muted small">(토큰 확인 때 이 사람에게 보여줄 정보)</span>
             <textarea
               rows={2}
-              value={p.message}
+              value={dp.message}
               placeholder="예: 3번과 5번 중 한 명이 세탁부입니다."
-              onChange={(e) => onPatch({ message: e.target.value })}
+              onChange={(e) => patch({ message: e.target.value })}
             />
           </label>
         )}
@@ -957,18 +981,18 @@ function PlayerModal({
             실제 직업
           </button>
           <button className={`tab ${tab === 'shown' ? 'on' : ''}`} onClick={() => setTab('shown')}>
-            본인에게 보일 직업{p.shownRoleId && p.shownRoleId !== p.roleId ? ' ✱' : ''}
+            본인에게 보일 직업{dp.shownRoleId && dp.shownRoleId !== dp.roleId ? ' ✱' : ''}
           </button>
         </div>
         {tab === 'role' ? (
-          <RoleGrid scriptId={script.id} selected={p.roleId} onPick={(id) => onPatch({ roleId: id })} />
+          <RoleGrid scriptId={script.id} selected={dp.roleId} onPick={pickRole} />
         ) : (
           <>
             <p className="muted small">주정뱅이·광인처럼 본인이 다른 직업으로 알고 있어야 할 때만 지정하세요.</p>
-            <button className="btn small" onClick={() => onPatch({ shownRoleId: undefined })} disabled={!p.shownRoleId}>
+            <button className="btn small" onClick={() => patch({ shownRoleId: undefined })} disabled={!dp.shownRoleId}>
               실제 직업과 동일하게
             </button>
-            <RoleGrid scriptId={script.id} selected={p.shownRoleId} onPick={(id) => onPatch({ shownRoleId: id })} />
+            <RoleGrid scriptId={script.id} selected={dp.shownRoleId} onPick={(id) => patch({ shownRoleId: id })} />
           </>
         )}
 
@@ -977,7 +1001,10 @@ function PlayerModal({
           <button className="btn small danger" onClick={onRemove}>
             내보내기
           </button>
-          <button className="btn primary" onClick={onClose}>
+          <button className="btn" onClick={onClose}>
+            {dirty ? '취소' : '닫기'}
+          </button>
+          <button className="btn primary" onClick={save} disabled={!dirty}>
             완료
           </button>
         </div>

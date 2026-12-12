@@ -18,7 +18,7 @@ export const abilityKind = (roleId?: string): AbilityKind => {
   return KIND_OF[roleId] ?? (ROLES[roleId]?.team === 'townsfolk' ? 'info' : 'other')
 }
 export const KIND_GLYPH: Record<AbilityKind, string> = { kill: '🗡', protect: '🛡', poison: '☠', info: '👁', other: '✨' }
-export const KIND_LABEL: Record<AbilityKind, string> = { kill: '살해', protect: '방어', poison: '독·저주·취함', info: '정보 확인', other: '기타 능력' }
+export const KIND_LABEL: Record<AbilityKind, string> = { kill: '살해', protect: '방어', poison: '중독·저주·취함', info: '정보 확인', other: '기타 능력' }
 /** 이벤트 → 화살표 종류 (지목/사망/부활 또는 능력 종류) */
 export const arrowKindOf = (e: GameEvent): 'nominate' | 'death' | 'revive' | AbilityKind =>
   e.kind === 'ability' ? abilityKind(e.roleId) : (e.kind as 'nominate' | 'death' | 'revive')

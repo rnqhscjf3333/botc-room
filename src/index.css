@@ -403,3 +403,4 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .btn .icon-refresh { flex: none; vertical-align: -3px; margin-right: 4px; }
 .btn:hover .icon-refresh, .btn:focus-visible .icon-refresh { transform: rotate(180deg); }
 .icon-refresh { transition: transform .35s ease; }
+.sheet-ability { margin: 8px 0 12px; padding: 10px 12px; background: var(--clr-surface2); border-radius: 10px; font-size: .88rem; line-height: 1.5; word-break: keep-all; }
