@@ -170,6 +170,7 @@ export interface TableSeat {
   badge?: ReactNode // 토큰 모서리에 붙는 작은 표시
   afflict?: 'poisoned' | 'drunk' // 중독/취함 표시
   appear?: 'good' | 'evil' // 선/악으로 보임 표시
+  herring?: boolean // 점쟁이에게 악마로 보임 표시
   real?: string // 가짜 직업으로 보일 때, 진짜 직업(모서리에 작게)
   highlight?: boolean
   cls?: string // 추가 클래스 (actor, picked, targetable 등)
@@ -347,7 +348,7 @@ export function CircleTable({
         return (
           <div
             key={seat.key}
-            className={`token ${seat.afflict ? 'afflict-' + seat.afflict : ''} ${seat.appear ? 'appear-' + seat.appear : ''} ${seat.dead ? 'dead' : ''} ${dragging ? 'dragging' : ''} ${seat.highlight ? 'hl' : ''} ${onSwap || onSelect ? 'interactive' : ''} ${seat.cls ?? ''}`}
+            className={`token ${seat.afflict ? 'afflict-' + seat.afflict : ''} ${seat.appear ? 'appear-' + seat.appear : ''} ${seat.herring ? 'herring' : ''} ${seat.dead ? 'dead' : ''} ${dragging ? 'dragging' : ''} ${seat.highlight ? 'hl' : ''} ${onSwap || onSelect ? 'interactive' : ''} ${seat.cls ?? ''}`}
             style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${size}%` }}
             onPointerDown={onSelect || onSwap ? (e) => down(e, i) : undefined}
             onPointerMove={move}
@@ -364,6 +365,11 @@ export function CircleTable({
               {showRole && seat.real && (
                 <span className="token-real" title="진짜 직업">
                   <RoleIcon id={seat.real} size={64} />
+                </span>
+              )}
+              {seat.herring && (
+                <span className="token-herring" title="점쟁이에게 악마로 보임">
+                  <Icon name="eye" size={14} />
                 </span>
               )}
               {seat.appear && (

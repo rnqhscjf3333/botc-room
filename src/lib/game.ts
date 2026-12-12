@@ -10,7 +10,8 @@ export interface HostPlayer {
   nominated: boolean // 오늘 지목됨
   ghostVoteUsed: boolean // 사망 후 1회 투표권 사용 여부
   afflict?: 'poisoned' | 'drunk' // 중독/취함 상태 (주정뱅이 직업은 항상 취함으로 취급)
-  appear?: 'good' | 'evil' // 공감인·요리사 등에게 선/악으로 보이는 상태 (스파이, 은둔자 등)
+  appear?: 'good' | 'evil' // 모든 능력(공감인·요리사 등)에 선/악으로 보이는 상태 (스파이, 은둔자 등)
+  herring?: boolean // 점쟁이에게만 악마로 보이는 선한 사람 (점쟁이의 「레드 헤링」)
   message: string // 이야기꾼이 이 플레이어에게 보내는 개인 메시지
   notes?: PlayerNote[] // 능력으로 받은 정보 기록 (몇 번째 밤/낮에 받았는지 포함)
 }
@@ -227,6 +228,7 @@ export function randomAssign(state: HostState): HostState {
     shownRoleId: undefined,
     afflict: undefined,
     appear: undefined,
+    herring: undefined,
     notes: undefined,
     alive: true,
     nominated: false,
@@ -245,34 +247,36 @@ export function randomAssign(state: HostState): HostState {
 }
 
 /**
- * 「선/악으로 보임」 기본값 적용.
- * - 실제 진영과 같은 표시는 의미가 없어 지운다.
- * - 스파이는 선으로 보인다.
- * - 점쟁이가 있으면 선한 사람(점쟁이 제외) 한 명이 악으로 보인다 (점쟁이의 「악마로 보이는 사람」).
- * - 점쟁이가 없으면 남아 있는 그 표시(선한 사람의 악 표시)를 지운다.
+ * 「선/악으로 보임」·「점쟁이에게 악마로 보임」 기본값 적용.
+ * - 실제 진영과 같은 선/악 표시는 의미가 없어 지운다.
+ * - 스파이는 모든 능력에 선으로 보인다.
+ * - 점쟁이가 있으면 선한 사람(점쟁이 제외) 한 명이 **점쟁이에게만** 악마로 보인다 (공감인·요리사 등에는 영향 없음).
+ * - 점쟁이가 없으면 그 표시를 지운다.
  * focus 를 주면(직업 하나를 바꾼 경우) 그 사람의 직업에 해당하는 규칙만 새로 적용해서, 방장이 직접 끈 표시를 되살리지 않는다.
  */
 export function normalizeAppear(players: HostPlayer[], focus?: string): HostPlayer[] {
   const goodTeam = (p: HostPlayer) => !!p.roleId && !isEvil(ROLES[p.roleId].team)
   let next = players.map((p) => {
-    if (!p.roleId || !p.appear) return p
-    const actual = goodTeam(p) ? 'good' : 'evil'
-    return p.appear === actual ? { ...p, appear: undefined } : p
+    if (!p.roleId) return p
+    let q = p
+    if (q.appear && q.appear === (goodTeam(q) ? 'good' : 'evil')) q = { ...q, appear: undefined }
+    if (q.herring && !goodTeam(q)) q = { ...q, herring: undefined } // 레드 헤링은 선한 사람만
+    return q
   })
   const changed = focus ? next.find((p) => p.id === focus) : undefined
   // 스파이 → 선으로 보임
   next = next.map((p) => (p.roleId === 'spy' && !p.appear && (!focus || changed?.id === p.id) ? { ...p, appear: 'good' as const } : p))
-  // 점쟁이 → 선한 사람 한 명이 악으로 보임
+  // 점쟁이 → 선한 사람 한 명이 점쟁이에게 악마로 보임
   const ft = next.find((p) => p.roleId === 'fortuneteller')
   if (!ft) {
-    next = next.map((p) => (goodTeam(p) && p.appear === 'evil' && p.roleId !== 'recluse' ? { ...p, appear: undefined } : p))
+    next = next.map((p) => (p.herring ? { ...p, herring: undefined } : p))
   } else if (!focus || changed?.roleId === 'fortuneteller') {
-    const has = next.some((p) => p.id !== ft.id && goodTeam(p) && p.appear === 'evil')
+    const has = next.some((p) => p.id !== ft.id && p.herring)
     if (!has) {
-      const pool = next.filter((p) => p.id !== ft.id && goodTeam(p) && !p.appear)
+      const pool = next.filter((p) => p.id !== ft.id && goodTeam(p))
       if (pool.length) {
         const chosen = pool[Math.floor(Math.random() * pool.length)].id
-        next = next.map((p) => (p.id === chosen ? { ...p, appear: 'evil' as const } : p))
+        next = next.map((p) => (p.id === chosen ? { ...p, herring: true } : p))
       }
     }
   }

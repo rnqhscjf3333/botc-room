@@ -504,6 +504,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   real: p.shownRoleId && p.shownRoleId !== p.roleId ? p.roleId : undefined,
                   afflict: afflictionOf(p),
                   appear: p.appear,
+                  herring: p.herring,
                   badge: (
                     <>
                       {p.nominated && <Icon name="target" size={13} />}
@@ -974,7 +975,7 @@ function PlayerModal({
   }
   const dirty = Object.keys(draft).length > 0
   const save = () => {
-    const keys = ['roleId', 'shownRoleId', 'afflict', 'appear', 'ghostVoteUsed', 'nominated', 'message'] as const
+    const keys = ['roleId', 'shownRoleId', 'afflict', 'appear', 'herring', 'ghostVoteUsed', 'nominated', 'message'] as const
     const changed: Record<string, unknown> = {}
     for (const k of keys) if (k in draft && draft[k] !== p[k]) changed[k] = draft[k]
     if ('roleId' in changed) changed.shownRoleId = dp.shownRoleId // 직업이 바뀔 때 보이는 직업도 함께 확정
@@ -1026,11 +1027,14 @@ function PlayerModal({
           <button className={`btn ${dp.afflict === 'poisoned' ? 'on' : ''}`} onClick={() => patch({ afflict: dp.afflict === 'poisoned' ? undefined : 'poisoned' })}>
             <Icon name="skull" /> 중독
           </button>
-          <button className={`btn ${dp.appear === 'good' ? 'on' : ''}`} onClick={() => patch({ appear: dp.appear === 'good' ? undefined : 'good' })} title="공감인·요리사 등에게 선한 편으로 보여요 (예: 스파이)">
+          <button className={`btn ${dp.appear === 'good' ? 'on' : ''}`} onClick={() => patch({ appear: dp.appear === 'good' ? undefined : 'good' })} title="모든 능력(공감인·요리사·점쟁이 등)에 선한 편으로 보여요 (예: 스파이)">
             <Icon name="good" /> 선으로 보임
           </button>
-          <button className={`btn ${dp.appear === 'evil' ? 'on' : ''}`} onClick={() => patch({ appear: dp.appear === 'evil' ? undefined : 'evil' })} title="공감인·요리사 등에게 악한 편으로 보여요 (예: 은둔자)">
+          <button className={`btn ${dp.appear === 'evil' ? 'on' : ''}`} onClick={() => patch({ appear: dp.appear === 'evil' ? undefined : 'evil' })} title="모든 능력(공감인·요리사·점쟁이 등)에 악한 편으로 보여요 (예: 은둔자)">
             <Icon name="evil" /> 악으로 보임
+          </button>
+          <button className={`btn ${dp.herring ? 'on' : ''}`} onClick={() => patch({ herring: dp.herring ? undefined : true })} title="점쟁이에게만 악마로 보여요. 공감인·요리사 등에는 영향이 없어요 (점쟁이가 있으면 선한 사람 한 명이 자동으로 걸려요)">
+            <Icon name="eye" /> 점쟁이에게 악마로 보임
           </button>
           {playing && (
             <button className={`btn ${dp.nominated ? 'on' : ''}`} onClick={() => patch({ nominated: !dp.nominated })}>
