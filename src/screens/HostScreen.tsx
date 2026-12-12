@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
-import { ChatModal, CircleTable, Modal, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
+import { ChatModal, CircleTable, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { describeEvent, phaseLabel } from '../lib/events'
 import {
   addEvent,
@@ -64,6 +64,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const [bluffSlot, setBluffSlot] = useState<number | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const [endOpen, setEndOpen] = useState(false)
+  const [qrOpen, setQrOpen] = useState(false)
   const [replayOpen, setReplayOpen] = useState(false)
   useWakeLock()
 
@@ -275,6 +276,11 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
               {copied ? '복사됨 ✓' : '입장 링크 복사'}
             </button>
           )}
+          {!offline && (
+            <button className="btn small" onClick={() => setQrOpen(true)}>
+              📱 QR
+            </button>
+          )}
           <button className="btn small danger" onClick={closeRoom}>
             {offline ? '게임 끝내기' : '방 닫기'}
           </button>
@@ -419,6 +425,13 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
             </>
           ) : (
             <>
+              {!offline && (
+                <section className="card center">
+                  <h2>📱 QR로 입장</h2>
+                  <QrCode url={join} size={180} />
+                  <p className="muted small">폰 카메라로 스캔하면 이 방으로 바로 이동해요 (코드 {state.code})</p>
+                </section>
+              )}
               <section className="card">
                 <h2>1. 시나리오</h2>
                 <ScriptPicker
@@ -532,6 +545,16 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
             update((s) => ({ ...s, unread: { ...s.unread, [chatPlayer.id]: 0 } }))
           }}
         />
+      )}
+
+      {qrOpen && (
+        <Modal title={`📱 방 ${state.code} 입장 QR`} onClose={() => setQrOpen(false)}>
+          <div className="center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+            <QrCode url={join} size={280} />
+            <p className="muted small">폰 카메라로 스캔하면 이 방으로 바로 이동해요. 이름만 입력하면 입장!</p>
+            <code className="small">{join}</code>
+          </div>
+        </Modal>
       )}
 
       {endOpen && (

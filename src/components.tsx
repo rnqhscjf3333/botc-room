@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
+import QRCode from 'qrcode'
 import type { ChatMsg } from './lib/game'
 import { ROLES, SCRIPTS, TEAM_LABEL, getScript, type Team } from './data/roles'
 
@@ -377,4 +378,19 @@ export function ChatModal({
       </form>
     </Modal>
   )
+}
+
+/** 입장 링크 QR 코드 (흰 배경 + 여백으로 폰 카메라가 잘 읽도록) */
+export function QrCode({ url, size = 220 }: { url: string; size?: number }) {
+  const [src, setSrc] = useState('')
+  useEffect(() => {
+    let alive = true
+    QRCode.toDataURL(url, { margin: 2, width: size * 2, errorCorrectionLevel: 'M' })
+      .then((d) => alive && setSrc(d))
+      .catch(() => alive && setSrc(''))
+    return () => {
+      alive = false
+    }
+  }, [url, size])
+  return src ? <img className="qr" src={src} width={size} height={size} alt="방 입장 QR 코드" /> : <div className="qr" style={{ width: size, height: size }} />
 }

@@ -287,3 +287,4 @@ details summary { cursor: pointer; font-weight: 600; }
 .winner.good { background: rgba(74,163,255,.18); color: var(--clr-townsfolk); }
 .winner.evil { background: rgba(255,92,92,.18); color: var(--clr-demon); }
 .bubble.other { align-self: flex-start; background: var(--clr-surface2); }
+.qr { background: #fff; border-radius: 12px; padding: 6px; max-width: 100%; height: auto; }
