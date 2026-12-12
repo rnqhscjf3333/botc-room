@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
-import { ArrowLegend, ChatModal, CircleTable, LogPanel, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
+import { ArrowLegend, ChatModal, CircleTable, LogPanel, Modal, QrCode, RefreshIcon, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { abilityKind, arrowKindOf, describeEvent, phaseLabel } from '../lib/events'
 import { buildAgenda, type AgendaItem } from '../lib/night'
 import { PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
@@ -104,7 +104,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         <p className="muted">{status === 'error' ? `연결 실패: ${error}` : '방을 만드는 중…'}</p>
         {status !== 'connecting' && reconnect && (
           <button className="btn primary" onClick={reconnect}>
-            🔄 다시 시도
+            <RefreshIcon /> 다시 시도
           </button>
         )}
         <button className="btn" onClick={onExit}>
@@ -381,7 +381,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
           {!offline && <span className={`pill ${status}`}>{STATUS_LABEL[status]}</span>}
           {!offline && status !== 'online' && reconnect && (
             <button className="btn small primary" onClick={reconnect}>
-              🔄 다시 연결
+              <RefreshIcon /> 다시 연결
             </button>
           )}
           {!offline && (

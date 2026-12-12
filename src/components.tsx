@@ -494,3 +494,13 @@ export function ArrowLegend() {
     </div>
   )
 }
+
+/** 깔끔한 다시 연결(새로고침) 아이콘 */
+export function RefreshIcon({ size = 16 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="icon-refresh">
+      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
+      <path d="M20 4v5h-5" />
+    </svg>
+  )
+}

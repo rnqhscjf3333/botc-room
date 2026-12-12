@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react'
 import { ROLES, getScript, TEAM_LABEL, type Team } from '../data/roles'
-import { ChatModal, CircleTable, LogPanel, RoleDetail, RoleIcon } from '../components'
+import { ChatModal, CircleTable, LogPanel, RoleDetail, RoleIcon, RefreshIcon } from '../components'
 import { useClient } from '../lib/net'
 import { useWakeLock } from '../lib/useWakeLock'
 import RoleCardPanel from './RoleCardPanel'
@@ -53,7 +53,7 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
         </span>
         {status !== 'online' && (
           <button className="btn small" onClick={reconnect}>
-            🔄 다시 연결
+            <RefreshIcon /> 다시 연결
           </button>
         )}
       </span>
@@ -69,7 +69,7 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
           <p className="muted">{status === 'online' ? '불러오는 중…' : '호스트에 연결하는 중…'}</p>
           {status !== 'online' && (
             <button className="btn primary" onClick={reconnect}>
-              🔄 다시 연결
+              <RefreshIcon /> 다시 연결
             </button>
           )}
           <button className="btn" onClick={onExit}>

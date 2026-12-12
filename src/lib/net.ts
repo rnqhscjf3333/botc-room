@@ -128,9 +128,7 @@ export function useHost(resume: boolean) {
   )
 
   useEffect(() => {
-    let peer: Peer | null = null
     let cancelled = false
-    let attempts = 0
     const connMap = conns.current
 
     const handleConn = (conn: DataConnection) => {
@@ -190,42 +188,76 @@ export function useHost(resume: boolean) {
       })
     }
 
+    // 한 번에 하나의 Peer 만 살아 있게 관리한다. (이전엔 재시도 체인이 겹치면 참조를 잃은 Peer 가
+    // 방 ID 를 계속 쥐고 있어서, 다시 연결해도 "ID is taken" 이 풀리지 않고 새로고침해야 했다)
+    const peers = new Set<Peer>()
+    let current: Peer | null = null
+    let retryTimer: ReturnType<typeof setTimeout> | undefined
+    let attempts = 0
+
+    const kill = (p: Peer) => {
+      peers.delete(p)
+      if (current === p) current = null
+      try {
+        p.destroy()
+      } catch {
+        /* 이미 정리된 경우 */
+      }
+    }
+    const retryStart = (ms: number) => {
+      clearTimeout(retryTimer)
+      retryTimer = setTimeout(() => void start(), ms)
+    }
+
     const start = async () => {
       if (cancelled) return
       const iceServers = await getIceServers(log)
       if (cancelled) return
+      // 새로 만들기 전에 이전 Peer 를 전부 정리
+      for (const old of [...peers]) kill(old)
       const resumed = stateRef.current
       const code = resumed?.code ?? makeCode()
       log(`시그널링 서버에 방 ${code} 등록 중…`)
-      peer = new Peer(peerIdOf(code), { config: { iceServers } })
-      peer.on('open', () => {
-        if (cancelled) return
+      const p = new Peer(peerIdOf(code), { config: { iceServers } })
+      peers.add(p)
+      current = p
+      const stale = () => cancelled || current !== p // 이미 교체/정리된 Peer 의 늦은 이벤트는 무시
+
+      p.on('open', () => {
+        if (stale()) return kill(p)
+        attempts = 0
         log('✅ 방 등록 완료, 입장 대기')
         if (!resumed) commit(newState(code))
         else
           commit({
             ...resumed,
-            players: resumed.players.map((p) => ({ ...p, connected: false })),
+            players: resumed.players.map((pl) => ({ ...pl, connected: false })),
           })
         setStatus('online')
       })
-      peer.on('connection', handleConn)
-      peer.on('disconnected', () => {
-        setStatus('offline')
-        peer?.reconnect()
+      p.on('connection', (c) => {
+        if (stale()) c.close()
+        else handleConn(c)
       })
-      peer.on('error', (e) => {
-        log(`PeerJS 오류 [${(e as { type?: string }).type ?? '?'}]: ${(e as Error).message ?? e}`)
-        if ((e as { type?: string }).type === 'unavailable-id') {
-          // 이전 세션의 ID 가 서버에서 풀릴 때까지(끊긴 연결은 최대 1~2분 남아 있을 수 있음) 계속 재시도.
-          // 새 방이면 코드를 새로 뽑는다. 수동 재연결/화면 이탈 시에는 cancelled 로 멈춘다.
+      p.on('disconnected', () => {
+        if (stale()) return
+        setStatus('offline')
+        p.reconnect()
+      })
+      p.on('error', (e) => {
+        if (stale()) return
+        const type = (e as { type?: string }).type
+        log(`PeerJS 오류 [${type ?? '?'}]: ${(e as Error).message ?? e}`)
+        if (type === 'unavailable-id') {
+          // 서버에 이전 세션의 방 ID 가 남아 있는 경우: 풀릴 때까지 한 줄로 재시도.
+          // 새 방이면 코드를 새로 뽑는다.
           attempts++
-          peer?.destroy()
+          kill(p)
           setStatus('connecting')
           if (!resumed) stateRef.current = null
-          if (resumed) log(`이전 방 ID가 서버에 남아 있어요. 풀릴 때까지 자동 재시도 중… (${attempts}회)`)
-          setTimeout(() => void start(), resumed ? 3000 : 0)
-        } else if ((e as { type?: string }).type === 'network') {
+          else log(`이전 방 ID가 서버에 남아 있어요. 풀릴 때까지 자동 재시도 중… (${attempts}회)`)
+          retryStart(resumed ? 3000 : 0)
+        } else if (type === 'network') {
           setStatus('offline')
         } else {
           setStatus('error')
@@ -237,7 +269,8 @@ export function useHost(resume: boolean) {
 
     return () => {
       cancelled = true
-      peer?.destroy()
+      clearTimeout(retryTimer)
+      for (const old of [...peers]) kill(old)
     }
   }, [commit, setConnected, log, attempt])
 
@@ -248,7 +281,7 @@ export function useHost(resume: boolean) {
 
   /** 연결이 끊겼을 때 수동으로 다시 시도 */
   const reconnect = useCallback(() => {
-    log('🔄 수동 재연결')
+    log('수동 재연결')
     setStatus('connecting')
     setError('')
     setAttempt((n) => n + 1)
@@ -375,7 +408,7 @@ export function useClient(code: string, name: string) {
   }, [code, name, log, attempt])
 
   const reconnect = useCallback(() => {
-    log('🔄 수동 재연결')
+    log('수동 재연결')
     setStatus('connecting')
     setError('')
     setAttempt((n) => n + 1)
