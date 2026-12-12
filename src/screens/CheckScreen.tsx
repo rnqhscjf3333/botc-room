@@ -1,3 +1,4 @@
+import { Icon } from '../icons'
 import { useState } from 'react'
 import { buildView, type HostState } from '../lib/game'
 import RoleCardPanel from './RoleCardPanel'
@@ -32,14 +33,14 @@ export default function CheckScreen({ state, onExit }: { state: HostState; onExi
               네, 제가 {player.name}입니다
             </button>
             <button className="btn" onClick={() => setCurrent(null)}>
-              ← 취소
+              <Icon name="arrowLeft" /> 취소
             </button>
           </section>
         ) : (
           <>
             <RoleCardPanel view={view} shown={shown} onToggle={() => setShown((x) => !x)} />
             <button className="btn primary big" onClick={done}>
-              ✓ 확인했어요 (가리고 돌아가기)
+              <Icon name="check" /> 확인했어요 (가리고 돌아가기)
             </button>
           </>
         )}
@@ -49,14 +50,16 @@ export default function CheckScreen({ state, onExit }: { state: HostState; onExi
 
   return (
     <main className="page narrow">
-      <h2>🪙 내 이름을 눌러 직업을 확인하세요</h2>
+      <h2>
+        <Icon name="token" size={20} /> 내 이름을 눌러 직업을 확인하세요
+      </h2>
       <p className="muted small">
         {checked.size}/{state.players.length}명 확인 완료 · 한 번에 한 명씩, 다른 사람이 못 보게 해주세요.
       </p>
       <div className="name-grid">
         {state.players.map((p) => (
           <button key={p.id} className={`btn name-btn ${checked.has(p.id) ? 'on' : ''}`} onClick={() => setCurrent(p.id)}>
-            {checked.has(p.id) && '✓ '}
+            {checked.has(p.id) && <Icon name="check" size={14} />}
             {p.name}
           </button>
         ))}

@@ -335,7 +335,7 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
   35% { transform: scale(1.1) rotate(4deg); }
   100% { transform: scale(1); filter: grayscale(1); opacity: .55; }
 }
-.token.dead::after { content: '💀'; position: absolute; left: 50%; top: 0; font-size: 1.5rem; transform: translate(-50%, 0); opacity: 0; animation: skull 1.6s ease-out both; pointer-events: none; z-index: 5; }
+.token.dead::after { content: ''; width: 26px; height: 26px; background: #b8b8cc; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='12' r='1'/%3E%3Ccircle cx='15' cy='12' r='1'/%3E%3Cpath d='M8 20v2h8v-2'/%3E%3Cpath d='M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='9' cy='12' r='1'/%3E%3Ccircle cx='15' cy='12' r='1'/%3E%3Cpath d='M8 20v2h8v-2'/%3E%3Cpath d='M16 20a2 2 0 0 0 1.56-3.25 8 8 0 1 0-11.12 0A2 2 0 0 0 8 20'/%3E%3C/svg%3E") center / contain no-repeat; position: absolute; left: 50%; top: -2px; transform: translate(-50%, 0); opacity: 0; animation: skull 1.6s ease-out both; pointer-events: none; z-index: 5; }
 @keyframes skull { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.5); } 25% { opacity: 1; transform: translate(-50%, -8px) scale(1.4); } 100% { opacity: 0; transform: translate(-50%, -36px) scale(1); } }
 .death-fx { position: fixed; inset: 0; z-index: 200; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: radial-gradient(circle, rgba(120,0,0,.85), rgba(0,0,0,.92)); pointer-events: none; animation: deathfx 3.2s ease both; }
 .death-fx span { font-size: 6rem; animation: shake .5s ease 2; }
@@ -404,3 +404,17 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .btn:hover .icon-refresh, .btn:focus-visible .icon-refresh { transform: rotate(180deg); }
 .icon-refresh { transition: transform .35s ease; }
 .sheet-ability { margin: 8px 0 12px; padding: 10px 12px; background: var(--clr-surface2); border-radius: 10px; font-size: .88rem; line-height: 1.5; word-break: keep-all; }
+
+/* ───────── 단색 아이콘 ───────── */
+.icon { display: inline-block; vertical-align: -0.2em; flex: none; margin-right: 0.3em; }
+.icon:only-child { margin-right: 0; }
+.intro-icon { color: var(--clr-accent); }
+.intro-icon .icon, .intro-icon.icon { margin: 0; }
+.legend .icon, .token-badge .icon, .token-status .icon { margin: 0; vertical-align: middle; }
+.token-badge { color: #fff; filter: drop-shadow(0 1px 2px rgba(0,0,0,.9)); gap: 2px; }
+.token-badge .icon { background: rgba(14,14,20,.9); border-radius: 50%; padding: 2px; box-sizing: content-box; }
+.token-status { color: #ffd166; }
+.token.afflict-poisoned .token-status { color: #86e06a; }
+.winner .icon, .notice .icon { vertical-align: -0.25em; }
+.btn .icon:only-child { margin: 0; }
+.ag-icon { color: var(--clr-minion); margin: 0 4px; }

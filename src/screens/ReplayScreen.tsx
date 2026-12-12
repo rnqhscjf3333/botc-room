@@ -1,3 +1,4 @@
+import { Icon } from '../icons'
 import { useEffect, useMemo, useState } from 'react'
 import { ROLES } from '../data/roles'
 import { ArrowLegend, CircleTable, type TableArrow } from '../components'
@@ -52,12 +53,12 @@ export default function ReplayScreen({
           <p className="muted">기록된 이벤트가 없어요.</p>
           {onClose && (
             <button className="btn" onClick={onClose}>
-              ← 돌아가기
+              <Icon name="arrowLeft" /> 돌아가기
             </button>
           )}
           {onNewGame && (
             <button className="btn primary" onClick={onNewGame}>
-              🔄 새 게임
+              <Icon name="refresh" /> 새 게임
             </button>
           )}
         </section>
@@ -101,7 +102,7 @@ export default function ReplayScreen({
     const s = steps[i]
     if (s.type === 'chat') {
       const who = nameOf(s.pid)
-      return s.msg.from === 'host' ? `💬 이야기꾼 → ${who}: ${s.msg.text}` : `💬 ${who} → 이야기꾼: ${s.msg.text}`
+      return s.msg.from === 'host' ? `이야기꾼 → ${who}: ${s.msg.text}` : `${who} → 이야기꾼: ${s.msg.text}`
     }
     return describeEvent(s.ev, state.players)
   }
@@ -110,29 +111,39 @@ export default function ReplayScreen({
   return (
     <main className="page">
       <header className="host-head">
-        <h1 style={{ fontSize: '1.4rem' }}>📜 게임 기록</h1>
+        <h1 style={{ fontSize: '1.4rem' }}>
+            <Icon name="file" size={22} /> 게임 기록
+          </h1>
         <div className="head-right">
           {onClose && (
             <button className="btn small" onClick={onClose}>
-              ← 게임으로
+              <Icon name="arrowLeft" /> 게임으로
             </button>
           )}
           {onNewGame && (
             <button className="btn small primary" onClick={onNewGame}>
-              🔄 새 게임 (로비로)
+              <Icon name="refresh" /> 새 게임 (로비로)
             </button>
           )}
         </div>
       </header>
 
       {state.winner && (
-        <div className={`winner ${state.winner}`}>{state.winner === 'good' ? '😇 선한 팀 승리' : '😈 악한 팀 승리'}</div>
+        <div className={`winner ${state.winner}`}>{state.winner === 'good' ? (
+            <>
+              <Icon name="good" /> 선한 팀 승리
+            </>
+          ) : (
+            <>
+              <Icon name="evil" /> 악한 팀 승리
+            </>
+          )}</div>
       )}
 
       <div className="chips">
         {phases.map((p) => (
           <button key={p.key} className={`chip ${p.key === curKey ? 'on' : ''}`} onClick={() => { setAuto(false); setCur(p.first) }}>
-            {p.time === 'night' ? '🌙' : '☀️'} {phaseLabel(p.day, p.time)}
+            <Icon name={p.time === 'night' ? 'moon' : 'sun'} /> {phaseLabel(p.day, p.time)}
           </button>
         ))}
       </div>
@@ -147,18 +158,34 @@ export default function ReplayScreen({
               name: p.name,
               dead: dead.has(p.id),
               roleId: p.roleId,
-              badge: curVoters.has(p.id) ? '🗳' : undefined,
+              badge: curVoters.has(p.id) ? <Icon name="vote" size={13} /> : undefined,
             }))}
             center={<span className="table-center-text">{phaseLabel(step.day, step.time)}</span>}
           />
           <div className="replay-ctl">
-            <button className="btn small" onClick={() => { setAuto(false); setCur(0) }} disabled={cur === 0}>⏮</button>
-            <button className="btn small" onClick={() => { setAuto(false); setCur((c) => Math.max(0, c - 1)) }} disabled={cur === 0}>◀</button>
-            <button className={`btn small ${auto ? 'on' : ''}`} onClick={() => { if (!auto && cur >= last) setCur(0); setAuto((a) => !a) }}>
-              {auto ? '⏸ 일시정지' : '▶ 자동 재생'}
+            <button className="btn small" onClick={() => { setAuto(false); setCur(0) }} disabled={cur === 0} aria-label="처음">
+              <Icon name="skipBack" />
             </button>
-            <button className="btn small" onClick={() => { setAuto(false); setCur((c) => Math.min(last, c + 1)) }} disabled={cur >= last}>▶</button>
-            <button className="btn small" onClick={() => { setAuto(false); setCur(last) }} disabled={cur >= last}>⏭</button>
+            <button className="btn small" onClick={() => { setAuto(false); setCur((c) => Math.max(0, c - 1)) }} disabled={cur === 0} aria-label="이전">
+              <Icon name="chevronLeft" />
+            </button>
+            <button className={`btn small ${auto ? 'on' : ''}`} onClick={() => { if (!auto && cur >= last) setCur(0); setAuto((a) => !a) }}>
+              {auto ? (
+              <>
+                <Icon name="pause" /> 일시정지
+              </>
+            ) : (
+              <>
+                <Icon name="play" /> 자동 재생
+              </>
+            )}
+            </button>
+            <button className="btn small" onClick={() => { setAuto(false); setCur((c) => Math.min(last, c + 1)) }} disabled={cur >= last} aria-label="다음">
+              <Icon name="chevronRight" />
+            </button>
+            <button className="btn small" onClick={() => { setAuto(false); setCur(last) }} disabled={cur >= last} aria-label="끝">
+              <Icon name="skipForward" />
+            </button>
             <span className="muted small">
               {cur + 1} / {steps.length}
             </span>
@@ -168,7 +195,7 @@ export default function ReplayScreen({
 
         <aside className="card">
           <h2>
-            {step.time === 'night' ? '🌙' : '☀️'} {phaseLabel(step.day, step.time)}
+            <Icon name={step.time === 'night' ? 'moon' : 'sun'} /> {phaseLabel(step.day, step.time)}
           </h2>
           <ul className="events">
             {inPhase.map(({ i }) => (
@@ -183,10 +210,10 @@ export default function ReplayScreen({
                     <>
                       {s.ev.kind === 'nominate' && (
                         <span className="muted small">
-                          🗳 {s.ev.voterIds?.length ? s.ev.voterIds.map(nameOf).join(', ') : '투표 기록 없음'}
+                          <Icon name="vote" size={13} /> {s.ev.voterIds?.length ? s.ev.voterIds.map(nameOf).join(', ') : '투표 기록 없음'}
                         </span>
                       )}
-                      {s.ev.text && <span className="muted small">📝 {s.ev.text}</span>}
+                      {s.ev.text && <span className="muted small"><Icon name="pencil" size={13} /> {s.ev.text}</span>}
                     </>
                   )
                 })()}

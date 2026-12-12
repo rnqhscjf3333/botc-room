@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { ROLES, getScript, TEAM_LABEL, type Team } from '../data/roles'
 import { ChatModal, CircleTable, LogPanel, RoleDetail, RoleIcon, RefreshIcon } from '../components'
+import { Icon } from '../icons'
 import { useClient } from '../lib/net'
 import { useWakeLock } from '../lib/useWakeLock'
 import RoleCardPanel from './RoleCardPanel'
@@ -81,11 +82,19 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
     )
   }
 
-  const timeLabel = ended
-    ? '🏁 게임 종료'
-    : playing
-    ? `${view.time === 'night' ? '🌙' : '☀️'} ${view.day}일차 ${view.time === 'night' ? '밤' : '낮'}`
-    : '⏳ 게임 시작 대기 중'
+  const timeLabel = ended ? (
+    <>
+      <Icon name="flag" /> 게임 종료
+    </>
+  ) : playing ? (
+    <>
+      <Icon name={view.time === 'night' ? 'moon' : 'sun'} /> {view.day}일차 {view.time === 'night' ? '밤' : '낮'}
+    </>
+  ) : (
+    <>
+      <Icon name="hourglass" /> 게임 시작 대기 중
+    </>
+  )
   const script = getScript(view.scriptId)
 
   const seatsView = (
@@ -123,7 +132,15 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
                 {timeLabel}
               </div>
               {ended && view.winner && (
-                <div className={`winner ${view.winner}`}>{view.winner === 'good' ? '😇 선한 팀 승리' : '😈 악한 팀 승리'}</div>
+                <div className={`winner ${view.winner}`}>{view.winner === 'good' ? (
+              <>
+                <Icon name="good" /> 선한 팀 승리
+              </>
+            ) : (
+              <>
+                <Icon name="evil" /> 악한 팀 승리
+              </>
+            )}</div>
               )}
               <RoleCardPanel view={view} shown={shown} onToggle={() => setShown((x) => !x)} />
             </section>
@@ -183,17 +200,22 @@ export default function PlayerScreen({ code, name, onExit }: { code: string; nam
 
       {deathFx > 0 && (
         <div key={deathFx} className="death-fx" aria-hidden>
-          <span>💀</span>
+          <Icon name="skull" size={72} />
           <b>당신은 사망했습니다</b>
         </div>
       )}
 
       <button className="fab" onClick={() => setChatOpen(true)} aria-label="이야기꾼과 대화">
-        💬{unread > 0 && <span className="unread">{unread}</span>}
+        <Icon name="chat" size={24} />
+        {unread > 0 && <span className="unread">{unread}</span>}
       </button>
       {chatOpen && (
         <ChatModal
-          title="💬 이야기꾼과 대화"
+          title={
+            <>
+              <Icon name="chat" /> 이야기꾼과 대화
+            </>
+          }
           side="player"
           messages={view.chat}
           onSend={sendChat}

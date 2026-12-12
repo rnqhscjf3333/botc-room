@@ -17,7 +17,6 @@ export const abilityKind = (roleId?: string): AbilityKind => {
   if (!roleId) return 'other'
   return KIND_OF[roleId] ?? (ROLES[roleId]?.team === 'townsfolk' ? 'info' : 'other')
 }
-export const KIND_GLYPH: Record<AbilityKind, string> = { kill: '🗡', protect: '🛡', poison: '☠', info: '👁', other: '✨' }
 export const KIND_LABEL: Record<AbilityKind, string> = { kill: '살해', protect: '방어', poison: '중독·저주·취함', info: '정보 확인', other: '기타 능력' }
 /** 이벤트 → 화살표 종류 (지목/사망/부활 또는 능력 종류) */
 export const arrowKindOf = (e: GameEvent): 'nominate' | 'death' | 'revive' | AbilityKind =>
@@ -36,15 +35,15 @@ export function describeEvent(e: GameEvent, players: HostPlayer[]): string {
     case 'phase':
       return `${phaseLabel(e.day, e.time)} 시작`
     case 'nominate':
-      return `👉 ${nm(e.actorId)} → ${targets} 지목${e.voterIds ? ` · 🗳 ${e.voterIds.length}표` : ''}`
+      return `${nm(e.actorId)} → ${targets} 지목${e.voterIds ? ` · ${e.voterIds.length}표` : ''}`
     case 'ability': {
       const r = e.roleId ? ROLES[e.roleId]?.ko : ''
-      return `${KIND_GLYPH[abilityKind(e.roleId)]} ${nm(e.actorId)}(${r}) 능력${targets ? ` → ${targets}` : ' 사용'}`
+      return `${nm(e.actorId)}(${r}) 능력${targets ? ` → ${targets}` : ' 사용'}`
     }
     case 'death':
-      return `💀 ${targets} ${CAUSE[e.cause ?? 'other']}`
+      return `${targets} ${CAUSE[e.cause ?? 'other']}`
     case 'revive':
-      return `♻ ${targets} 부활`
+      return `${targets} 부활`
   }
 }
 

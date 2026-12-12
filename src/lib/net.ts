@@ -70,7 +70,7 @@ function getIceServers(log: (m: string) => void): Promise<RTCIceServer[]> {
       log(`TURN 서버 ${list.length}개 수신`)
       return [...STUN_ONLY, ...list]
     } catch (e) {
-      log(`⚠ TURN 목록을 못 받음(${String(e)}) → STUN만 사용`)
+      log(`주의: TURN 목록을 못 받음(${String(e)}) → STUN만 사용`)
       icePromise = null
       return STUN_ONLY
     }
@@ -133,10 +133,10 @@ export function useHost(resume: boolean) {
 
     const handleConn = (conn: DataConnection) => {
       let pid: string | null = null
-      log('📥 플레이어 연결 요청 수신')
+      log('플레이어 연결 요청 수신')
       const hpc = (conn as unknown as { peerConnection?: RTCPeerConnection }).peerConnection
       hpc?.addEventListener('iceconnectionstatechange', () => log(`호스트 ICE: ${hpc.iceConnectionState}`))
-      conn.on('open', () => log('✅ 데이터 채널 열림'))
+      conn.on('open', () => log('데이터 채널 열림'))
       conn.on('data', (raw) => {
         const msg = raw as ClientMsg
         const s = stateRef.current
@@ -226,7 +226,7 @@ export function useHost(resume: boolean) {
       p.on('open', () => {
         if (stale()) return kill(p)
         attempts = 0
-        log('✅ 방 등록 완료, 입장 대기')
+        log('방 등록 완료, 입장 대기')
         if (!resumed) commit(newState(code))
         else
           commit({
@@ -336,7 +336,7 @@ export function useClient(code: string, name: string) {
       // 12초 안에 열리지 않으면 실패로 간주 (ICE/방화벽 문제 시 조용히 멈추는 경우 방지)
       const to = setTimeout(() => {
         if (!c.open && !cancelled) {
-          log('❌ 12초 내 연결 안 됨 → 같은 와이파이 기기 간 차단(AP 격리)이거나 방화벽/NAT 문제일 가능성')
+          log('실패: 12초 내 연결 안 됨 → 같은 와이파이 기기 간 차단(AP 격리)이거나 방화벽/NAT 문제일 가능성')
           c.close()
           retry()
         }
@@ -345,7 +345,7 @@ export function useClient(code: string, name: string) {
       pc?.addEventListener('iceconnectionstatechange', () => log(`ICE: ${pc.iceConnectionState}`))
       c.on('open', () => {
         clearTimeout(to)
-        log('✅ 호스트와 연결됨, 입장 요청 전송')
+        log('호스트와 연결됨, 입장 요청 전송')
         setStatus('online')
         setError('')
         c.send({ t: 'hello', pid, name } satisfies ClientMsg)
@@ -376,7 +376,7 @@ export function useClient(code: string, name: string) {
     const startPeer = (iceServers: RTCIceServer[]) => {
       peer = new Peer({ config: { iceServers } })
       const openTimer = setTimeout(() => {
-        if (!peer?.open) log('❌ 10초 내 시그널링 서버 접속 실패 → 인터넷 연결 또는 PeerJS 서버(0.peerjs.com) 차단 여부 확인')
+        if (!peer?.open) log('실패: 10초 내 시그널링 서버 접속 실패 → 인터넷 연결 또는 PeerJS 서버(0.peerjs.com) 차단 여부 확인')
       }, 10000)
       peer.on('open', (id) => {
         clearTimeout(openTimer)

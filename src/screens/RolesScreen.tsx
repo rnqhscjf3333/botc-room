@@ -1,3 +1,4 @@
+import { Icon } from '../icons'
 import { useState } from 'react'
 import { ROLES, SCRIPTS, TEAM_LABEL, type Team } from '../data/roles'
 import { RoleCard, RoleDetail } from '../components'
@@ -13,9 +14,11 @@ export default function RolesScreen({ onBack }: { onBack: () => void }) {
   return (
     <main className="page">
       <header className="host-head">
-        <h1 style={{ fontSize: '1.4rem' }}>📖 캐릭터 목록</h1>
+        <h1 style={{ fontSize: '1.4rem' }}>
+          <Icon name="book" size={22} /> 캐릭터 목록
+        </h1>
         <button className="btn small" onClick={onBack}>
-          ← 처음으로
+          <Icon name="arrowLeft" /> 처음으로
         </button>
       </header>
 

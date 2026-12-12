@@ -1,3 +1,4 @@
+import { Icon } from '../icons'
 import { useState } from 'react'
 import { ClockLogo } from '../components'
 import { clearSavedOffline, clearSavedRoom, hasSavedOffline, hasSavedRoom } from '../lib/net'
@@ -29,10 +30,10 @@ export default function Home({ onIntro, onRoles, lastJoin, onHost, onJoin }: Pro
 
       <div className="row home-links">
         <button className="btn" style={{ flex: 1 }} onClick={onIntro}>
-          🎴 게임 소개
+          <Icon name="layers" /> 게임 소개
         </button>
         <button className="btn" style={{ flex: 1 }} onClick={onRoles}>
-          📖 캐릭터 목록
+          <Icon name="book" /> 캐릭터 목록
         </button>
       </div>
 
@@ -65,7 +66,7 @@ export default function Home({ onIntro, onRoles, lastJoin, onHost, onJoin }: Pro
         <p className="muted">노트북/태블릿에서 방을 만들면 4자리 코드가 나와요. 친구들은 폰으로 코드를 입력하면 돼요.</p>
         {saved && (
           <button className="btn" onClick={() => onHost(true, false)}>
-            ▶ 이전 방 이어하기
+            <Icon name="play" size={14} /> 이전 방 이어하기
           </button>
         )}
         <button
@@ -80,13 +81,15 @@ export default function Home({ onIntro, onRoles, lastJoin, onHost, onJoin }: Pro
       </section>
 
       <section className="card">
-        <h2>📴 오프라인 모드</h2>
+        <h2>
+          <Icon name="wifiOff" size={20} /> 오프라인 모드
+        </h2>
         <p className="muted">
           인터넷·연결 없이 이 기기 하나로 진행해요. 이름을 직접 추가하고 직업을 배정한 뒤, 참가자가 돌아가며 이 기기에서 자기 토큰을 확인합니다.
         </p>
         {savedOffline && (
           <button className="btn" onClick={() => onHost(true, true)}>
-            ▶ 이전 게임 이어하기
+            <Icon name="play" size={14} /> 이전 게임 이어하기
           </button>
         )}
         <button

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode, type PointerEvent as RPointerEvent } from 'react'
 import QRCode from 'qrcode'
+import { Icon, SvgGlyph, type IconName } from './icons'
 import type { ChatMsg } from './lib/game'
 import { ROLES, SCRIPTS, TEAM_LABEL, getScript, type Team } from './data/roles'
 
@@ -57,7 +58,7 @@ export function Modal({ title, onClose, children, wide }: { title?: ReactNode; o
         <div className="modal-head">
           <h2>{title}</h2>
           <button className="btn small" onClick={onClose} aria-label="닫기">
-            ✕
+            <Icon name="x" />
           </button>
         </div>
         <div className="modal-body">{children}</div>
@@ -193,7 +194,7 @@ const ARROW_COLOR: Record<TableArrow['kind'], string> = {
 }
 // 선 모양으로도 구분: 지목=긴 점선, 방어=점선, 독=파선, 살해/정보/기타=실선(살해는 더 굵게)
 const ARROW_DASH: Partial<Record<TableArrow['kind'], string>> = { nominate: '2 1.4', protect: '0.6 1.1', poison: '2.4 0.8 0.5 0.8' }
-const ARROW_GLYPH: Partial<Record<TableArrow['kind'], string>> = { nominate: '👉', kill: '🗡', protect: '🛡', poison: '☠', info: '👁', other: '✨' }
+const ARROW_GLYPH: Partial<Record<TableArrow['kind'], IconName>> = { nominate: 'target', kill: 'sword', protect: 'shield', poison: 'skull', info: 'eye', other: 'star' }
 
 /**
  * 원형 좌석 배치. 0번 좌석이 12시 방향이고 시계 방향으로 진행.
@@ -289,9 +290,10 @@ export function CircleTable({
             if (fi < 0) {
               // 출발점이 없는 표식(사망/부활)
               return (
-                <text key={a.id} x={T.x} y={T.y + 1.5} fontSize={r * 1.25} textAnchor="middle" opacity={a.hot ? 1 : 0.8}>
-                  {a.kind === 'death' ? '💀' : '♻'}
-                </text>
+                <g key={a.id} opacity={a.hot ? 1 : 0.9}>
+                  <circle cx={T.x} cy={T.y} r={r * 0.62} fill="rgba(14,14,20,.78)" />
+                  <SvgGlyph name={a.kind === 'death' ? 'skull' : 'revive'} x={T.x} y={T.y} size={r * 0.95} color={a.kind === 'death' ? '#ff6b6b' : '#7be08a'} />
+                </g>
               )
             }
             const F = slot(fi)
@@ -317,14 +319,15 @@ export function CircleTable({
                   <>
                     <circle cx={mx} cy={my} r={3.2} fill="#161621" stroke={color} strokeWidth={0.5} />
                     <image href={`${import.meta.env.BASE_URL}icons/${a.roleId}.webp`} x={mx - 2.8} y={my - 2.8} width={5.6} height={5.6} />
-                    <text x={mx + 3.6} y={my - 2.4} fontSize={4} textAnchor="middle">
-                      {ARROW_GLYPH[a.kind]}
-                    </text>
+                    {ARROW_GLYPH[a.kind] && <SvgGlyph name={ARROW_GLYPH[a.kind]!} x={mx + 3.8} y={my - 2.6} size={3.6} color={color} />}
                   </>
                 ) : (
-                  <text x={mx} y={my + 1.6} fontSize={4.6} textAnchor="middle">
-                    {ARROW_GLYPH[a.kind] ?? ''}
-                  </text>
+                  ARROW_GLYPH[a.kind] && (
+                    <>
+                      <circle cx={mx} cy={my} r={3} fill="#161621" stroke={color} strokeWidth={0.5} />
+                      <SvgGlyph name={ARROW_GLYPH[a.kind]!} x={mx} y={my} size={3.8} color={color} />
+                    </>
+                  )
                 )}
               </g>
             )
@@ -356,7 +359,7 @@ export function CircleTable({
                   <RoleIcon id={seat.real} size={64} />
                 </span>
               )}
-              {seat.afflict && <span className="token-status">{seat.afflict === 'drunk' ? '🍺' : '☠️'}</span>}
+              {seat.afflict && <span className="token-status"><Icon name={seat.afflict === 'drunk' ? 'beer' : 'skull'} size={20} /></span>}
             </div>
             {seat.badge && <span className="token-badge">{seat.badge}</span>}
             <div className="token-name">{seat.name}</div>
@@ -440,7 +443,7 @@ export function QrCode({ url, size = 220 }: { url: string; size?: number }) {
 export function LogPanel({ lines, open }: { lines: string[]; open?: boolean }) {
   return (
     <details className="card logpanel" open={open}>
-      <summary>🔧 연결 로그 ({lines.length})</summary>
+      <summary><Icon name="wrench" /> 연결 로그 ({lines.length})</summary>
       <pre>{lines.length ? lines.join('\n') : '아직 로그가 없어요.'}</pre>
     </details>
   )
@@ -474,33 +477,30 @@ export function RoleCard({ id, onClick }: { id: string; onClick: () => void }) {
 
 /** 화살표 범례 (색 + 모양) */
 export function ArrowLegend() {
-  const items: { k: TableArrow['kind']; label: string }[] = [
-    { k: 'nominate', label: '👉 지목' },
-    { k: 'kill', label: '🗡 살해' },
-    { k: 'protect', label: '🛡 방어' },
-    { k: 'poison', label: '☠ 중독·저주' },
-    { k: 'info', label: '👁 정보' },
-    { k: 'other', label: '✨ 기타' },
+  const items: { k: TableArrow['kind']; icon: IconName; label: string }[] = [
+    { k: 'nominate', icon: 'target', label: '지목' },
+    { k: 'kill', icon: 'sword', label: '살해' },
+    { k: 'protect', icon: 'shield', label: '방어' },
+    { k: 'poison', icon: 'skull', label: '중독·저주' },
+    { k: 'info', icon: 'eye', label: '정보' },
+    { k: 'other', icon: 'star', label: '기타' },
   ]
   return (
     <div className="legend">
-      {items.map(({ k, label }) => (
+      {items.map(({ k, icon, label }) => (
         <span key={k}>
           <i style={{ borderColor: ARROW_COLOR[k], borderTopStyle: ARROW_DASH[k] ? 'dashed' : 'solid', borderTopWidth: k === 'kill' ? 4 : 3 }} />
-          {label}
+          <Icon name={icon} size={13} /> {label}
         </span>
       ))}
-      <span>💀 사망 · ♻ 부활</span>
+      <span>
+        <Icon name="skull" size={13} /> 사망 · <Icon name="revive" size={13} /> 부활
+      </span>
     </div>
   )
 }
 
-/** 깔끔한 다시 연결(새로고침) 아이콘 */
+/** 다시 연결(새로고침) 아이콘 */
 export function RefreshIcon({ size = 16 }: { size?: number }) {
-  return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="icon-refresh">
-      <path d="M20 12a8 8 0 1 1-2.34-5.66" />
-      <path d="M20 4v5h-5" />
-    </svg>
-  )
+  return <Icon name="refresh" size={size} className="icon-refresh" />
 }

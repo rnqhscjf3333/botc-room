@@ -1,3 +1,4 @@
+import { Icon } from '../icons'
 import { ROLES, TEAM_LABEL } from '../data/roles'
 import type { PlayerView } from '../lib/game'
 import { ClockLogo, RoleIcon } from '../components'
@@ -18,7 +19,7 @@ export default function RoleCardPanel({
     <>
       {!view.me.alive && (
         <div className="notice dead">
-          💀 사망했습니다 (토론에는 계속 참여할 수 있어요)
+          <Icon name="skull" /> 사망했습니다 (토론에는 계속 참여할 수 있어요)
           <br />
           <b>유령 투표권: {view.me.ghostVoteUsed ? '사용함' : '사용 가능 (1회)'}</b>
         </div>
@@ -56,14 +57,18 @@ export default function RoleCardPanel({
 
       {shown && view.me.message && (
         <section className="card message">
-          <h3>📩 이야기꾼의 메시지</h3>
+          <h3>
+            <Icon name="mail" /> 이야기꾼의 메시지
+          </h3>
           <p>{view.me.message}</p>
         </section>
       )}
 
       {shown && view.evil && (
         <section className="card evil">
-          <h3>😈 악 팀 정보</h3>
+          <h3>
+            <Icon name="evil" /> 악 팀 정보
+          </h3>
           {view.evil.mates.length > 0 ? (
             <ul className="plain">
               {view.evil.mates.map((m) => (

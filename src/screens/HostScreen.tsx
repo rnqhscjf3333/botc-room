@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
+import { Icon } from '../icons'
 import { ArrowLegend, ChatModal, CircleTable, LogPanel, Modal, QrCode, RefreshIcon, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { abilityKind, arrowKindOf, describeEvent, phaseLabel } from '../lib/events'
 import { buildAgenda, type AgendaItem } from '../lib/night'
@@ -287,7 +288,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         players: s.players.map((p) => (p.id === d.actorId ? { ...p, message: text } : p)),
       }
       const withEvent = addEvent(next, { kind: 'ability', actorId: d.actorId, roleId: d.roleId, targetIds: d.targets, text })
-      const msg: ChatMsg = { id: uid(), from: 'host', text: `📩 ${text}`, day: withEvent.day, time: withEvent.time, ts: Date.now() }
+      const msg: ChatMsg = { id: uid(), from: 'host', text, day: withEvent.day, time: withEvent.time, ts: Date.now() }
       return { ...withEvent, chats: { ...withEvent.chats, [d.actorId]: [...(withEvent.chats[d.actorId] ?? []), msg] } }
     })
     setInfo(null)
@@ -332,12 +333,26 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const chatPlayer = state.players.find((p) => p.id === chatId)
   const agendaKind = playing ? (state.time === 'night' ? 'night' : 'day') : 'night'
   const agenda = playing || allAssigned ? buildAgenda(state, agendaKind) : []
-  const agendaTitle = !playing
-    ? '🌙 첫날 밤 미리 설정'
-    : state.time === 'night'
-      ? `🌙 ${state.day}일차 밤 — 깨울 순서`
-      : `☀️ ${state.day}일차 낮 — 능력 확인`
-  const timeLabel = playing ? `${state.time === 'night' ? '🌙' : '☀️'} ${phaseLabel(state.day, state.time)}` : '대기 중'
+  const agendaTitle = !playing ? (
+    <>
+      <Icon name="moon" /> 첫날 밤 미리 설정
+    </>
+  ) : state.time === 'night' ? (
+    <>
+      <Icon name="moon" /> {state.day}일차 밤 — 깨울 순서
+    </>
+  ) : (
+    <>
+      <Icon name="sun" /> {state.day}일차 낮 — 능력 확인
+    </>
+  )
+  const timeLabel = playing ? (
+    <>
+      <Icon name={state.time === 'night' ? 'moon' : 'sun'} /> {phaseLabel(state.day, state.time)}
+    </>
+  ) : (
+    '대기 중'
+  )
 
   // 이번 낮/밤의 이벤트 → 화살표
   const curDay = playing ? state.day : 1
@@ -369,7 +384,9 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
         {offline ? (
           <div>
             <div className="muted small">오프라인 모드 (이 기기 하나로 진행)</div>
-            <div className="offline-title">📴 토큰 확인 방식</div>
+            <div className="offline-title">
+              <Icon name="wifiOff" size={18} /> 토큰 확인 방식
+            </div>
           </div>
         ) : (
           <div>
@@ -386,12 +403,18 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
           )}
           {!offline && (
             <button className="btn small" onClick={copyLink}>
-              {copied ? '복사됨 ✓' : '입장 링크 복사'}
+              {copied ? (
+                <>
+                  <Icon name="check" /> 복사됨
+                </>
+              ) : (
+                '입장 링크 복사'
+              )}
             </button>
           )}
           {!offline && (
             <button className="btn small" onClick={() => setQrOpen(true)}>
-              📱 QR
+              <Icon name="qr" /> QR
             </button>
           )}
           <button className="btn small danger" onClick={closeRoom}>
@@ -466,9 +489,9 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   afflict: afflictionOf(p),
                   badge: (
                     <>
-                      {p.nominated && '👉'}
-                      {!p.alive && (p.ghostVoteUsed ? '🚫' : '🗳')}
-                      {(state.unread[p.id] ?? 0) > 0 && '💬'}
+                      {p.nominated && <Icon name="target" size={13} />}
+                      {!p.alive && <Icon name={p.ghostVoteUsed ? 'ban' : 'vote'} size={13} />}
+                      {(state.unread[p.id] ?? 0) > 0 && <Icon name="chat" size={13} />}
                     </>
                   ),
                   highlight: !offline && !p.connected,
@@ -486,7 +509,15 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
             <ArrowLegend />
             {playing && (
               <div className="legend">
-                <span>👉 지목됨 · 🗳 유령 투표권 · 🚫 사용함{!offline && ' · 💬 새 메시지'}</span>
+                <span>
+                  <Icon name="target" size={13} /> 지목됨 · <Icon name="vote" size={13} /> 유령 투표권 · <Icon name="ban" size={13} /> 사용함
+                  {!offline && (
+                    <>
+                      {' · '}
+                      <Icon name="chat" size={13} /> 새 메시지
+                    </>
+                  )}
+                </span>
               </div>
             )}
             {!offline && <p className="muted small">보라색 테두리 = 접속 끊김</p>}
@@ -501,16 +532,16 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   {timeLabel}
                 </div>
                 <button className="btn primary" onClick={toggleTime}>
-                  {state.time === 'night' ? '☀️ 낮으로' : '🌙 밤으로'}
+                  <Icon name={state.time === 'night' ? 'sun' : 'moon'} /> {state.time === 'night' ? '낮으로' : '밤으로'}
                 </button>
                 <button className="btn" onClick={() => setReplayOpen(true)}>
-                  📜 기록
+                  <Icon name="file" /> 기록
                 </button>
                 <button className="btn" onClick={() => setEndOpen(true)}>
-                  🏁 게임 종료
+                  <Icon name="flag" /> 게임 종료
                 </button>
                 <button className="btn" onClick={backToLobby}>
-                  ⏹ 로비로
+                  <Icon name="stop" /> 로비로
                 </button>
               </section>
 
@@ -567,7 +598,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   {!enough && ' · 5명 이상부터 자동 배정할 수 있어요'}. 자동 배정 후 토큰을 눌러 직업을 바꿀 수 있어요.
                 </p>
                 <button className="btn primary" disabled={!enough} onClick={() => update((s) => ({ ...randomAssign(s), events: [], chats: {}, unread: {} }))}>
-                  🎲 {allAssigned ? '다시 ' : ''}자동 배정
+                  <Icon name="dice" /> {allAssigned ? '다시 ' : ''}자동 배정
                 </button>
                 <h3>악마의 블러프 (미지정 직업 3개)</h3>
                 <div className="bluff-slots">
@@ -588,7 +619,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   })}
                 </div>
                 <button className="btn small" onClick={() => update((s) => ({ ...s, bluffs: randomBluffs(s) }))}>
-                  🎲 블러프 랜덤
+                  <Icon name="dice" /> 블러프 랜덤
                 </button>
               </section>
 
@@ -609,7 +640,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
               <section className="card">
                 <h2>3. 시작</h2>
                 <button className="btn primary big" disabled={!allAssigned} onClick={startGame}>
-                  ▶ 게임 시작
+                  <Icon name="play" /> 게임 시작
                 </button>
                 {!allAssigned && <p className="muted small">모든 플레이어에게 직업을 배정해야 시작할 수 있어요.</p>}
               </section>
@@ -623,7 +654,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                 이 화면에는 모두의 직업이 보여요. 참가자가 확인할 때는 <b>이름만 보이는 화면</b>으로 바꿔서 한 명씩 건네주세요.
               </p>
               <button className="btn primary big" onClick={() => setCheckMode(true)}>
-                🪙 토큰 확인 화면 열기
+                <Icon name="token" /> 토큰 확인 화면 열기
               </button>
             </section>
           )}
@@ -678,7 +709,11 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
 
       {chatPlayer && (
         <ChatModal
-          title={`💬 ${chatPlayer.name}`}
+          title={
+            <>
+              <Icon name="chat" /> {chatPlayer.name}
+            </>
+          }
           side="host"
           messages={state.chats[chatPlayer.id] ?? []}
           onSend={(text) => sendChat(chatPlayer.id, text)}
@@ -690,7 +725,13 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       )}
 
       {qrOpen && (
-        <Modal title={`📱 방 ${state.code} 입장 QR`} onClose={() => setQrOpen(false)}>
+        <Modal
+          title={
+            <>
+              <Icon name="qr" /> 방 {state.code} 입장 QR
+            </>
+          }
+          onClose={() => setQrOpen(false)}>
           <div className="center" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
             <QrCode url={join} size={280} />
             <p className="muted small">폰 카메라로 스캔하면 이 방으로 바로 이동해요. 이름만 입력하면 입장!</p>
@@ -700,13 +741,19 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       )}
 
       {endOpen && (
-        <Modal title="🏁 게임 종료" onClose={() => setEndOpen(false)}>
+        <Modal
+          title={
+            <>
+              <Icon name="flag" /> 게임 종료
+            </>
+          }
+          onClose={() => setEndOpen(false)}>
           <p className="muted">어느 팀이 이겼나요? 종료하면 기록 재현 화면이 열리고, 플레이어에게는 모두의 직업이 공개돼요.</p>
           <button className="btn big" onClick={() => endGame('good')}>
-            😇 선한 팀 승리
+            <Icon name="good" /> 선한 팀 승리
           </button>
           <button className="btn big" onClick={() => endGame('evil')}>
-            😈 악한 팀 승리
+            <Icon name="evil" /> 악한 팀 승리
           </button>
         </Modal>
       )}
@@ -755,7 +802,7 @@ function EventRow({
         <span>{describeEvent(e, players)}</span>
         {e.kind !== 'phase' && (
           <button className="x" onClick={onRemove} title="기록 삭제 (사망/부활 상태는 되돌려지지 않아요)" aria-label="기록 삭제">
-            ✕
+            <Icon name="x" />
           </button>
         )}
       </div>
@@ -763,11 +810,11 @@ function EventRow({
         <div className="voters">
           <span className="muted small">
             {e.voterIds?.length
-              ? `🗳 ${e.voterIds.map((id) => players.find((p) => p.id === id)?.name ?? '?').join(', ')}`
+              ? e.voterIds.map((id) => players.find((p) => p.id === id)?.name ?? '?').join(', ')
               : '투표 기록 없음'}
           </span>
           <button className="btn small" onClick={onVotes}>
-            🗳 투표 {e.voterIds ? '수정' : '기록'}
+            <Icon name="vote" /> 투표 {e.voterIds ? '수정' : '기록'}
           </button>
         </div>
       )}
@@ -816,7 +863,12 @@ function ActionSheet({
         {p.roleId && <RoleIcon id={p.roleId} size={52} />}
         <div>
           <b>{p.roleId ? ROLES[p.roleId].ko : '직업 미배정'}</b>
-          {!p.alive && <span className="flag skull"> 💀 사망</span>}
+          {!p.alive && (
+            <span className="flag skull">
+              {' '}
+              <Icon name="skull" size={14} /> 사망
+            </span>
+          )}
           <div className="muted small">{p.roleId ? TEAM_LABEL[ROLES[p.roleId].team] : ''}</div>
         </div>
       </div>
@@ -827,7 +879,7 @@ function ActionSheet({
       <div className="sheet-actions">
         {playing && state.time === 'day' && (
           <button className="btn" onClick={onNominate}>
-            <span>👉</span>
+            <Icon name="target" size={26} />
             <span>
               지목하기
               <small>이 플레이어가 누군가를 지목 → 대상 플레이어를 누르세요</small>
@@ -845,7 +897,7 @@ function ActionSheet({
         )}
         {role && hasAuto(role.id) && (
           <button className="btn" onClick={() => onAuto(role.id)}>
-            <span>🎲</span>
+            <Icon name="dice" size={26} />
             <span>
               {role.ko} 정보 자동 생성
               <small>컴퓨터가 알맞은 인원과 직업을 골라줘요 (보내기 전에 수정 가능)</small>
@@ -854,7 +906,7 @@ function ActionSheet({
         )}
         {!offline && (
           <button className="btn" onClick={onChat}>
-            <span>💬</span>
+            <Icon name="chat" size={26} />
             <span>
               대화하기{unread > 0 && <span className="unread">{unread}</span>}
               <small>이 플레이어에게 메시지 보내기 / 받은 메시지 보기</small>
@@ -862,7 +914,7 @@ function ActionSheet({
           </button>
         )}
         <button className="btn" onClick={onEdit}>
-          <span>✏️</span>
+          <Icon name="pencil" size={26} />
           <span>
             직업·상태 편집
             <small>직업 변경, 사망/부활, 유령 투표권</small>
@@ -938,13 +990,13 @@ function PlayerModal({
         <div className="pm-flags">
           {dp.alive ? (
             <>
-              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'execution' }))}>⚖ 처형으로 사망</button>
-              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'night' }))}>🌙 밤에 사망</button>
-              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'other' }))}>💀 기타 사망</button>
+              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'execution' }))}><Icon name="scale" /> 처형으로 사망</button>
+              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'night' }))}><Icon name="moon" /> 밤에 사망</button>
+              <button className="btn" onClick={() => setDraft((d) => ({ ...d, alive: false, cause: 'other' }))}><Icon name="skull" /> 기타 사망</button>
             </>
           ) : (
             <>
-              <button className="btn on" onClick={() => setDraft((d) => ({ ...d, alive: true, cause: undefined }))}>♻ 부활 처리</button>
+              <button className="btn on" onClick={() => setDraft((d) => ({ ...d, alive: true, cause: undefined }))}><Icon name="revive" /> 부활 처리</button>
               <label className="check">
                 <input type="checkbox" checked={dp.ghostVoteUsed} onChange={(e) => patch({ ghostVoteUsed: e.target.checked })} />
                 유령 투표권 사용함
@@ -952,14 +1004,14 @@ function PlayerModal({
             </>
           )}
           <button className={`btn ${dp.afflict === 'drunk' || dp.roleId === 'drunk' ? 'on' : ''}`} disabled={dp.roleId === 'drunk'} onClick={() => patch({ afflict: dp.afflict === 'drunk' ? undefined : 'drunk' })} title={dp.roleId === 'drunk' ? '주정뱅이는 항상 취해 있어요' : ''}>
-            🍺 취함
+            <Icon name="beer" /> 취함
           </button>
           <button className={`btn ${dp.afflict === 'poisoned' ? 'on' : ''}`} onClick={() => patch({ afflict: dp.afflict === 'poisoned' ? undefined : 'poisoned' })}>
-            ☠️ 중독
+            <Icon name="skull" /> 중독
           </button>
           {playing && (
             <button className={`btn ${dp.nominated ? 'on' : ''}`} onClick={() => patch({ nominated: !dp.nominated })}>
-              👉 {dp.nominated ? '지목됨' : '지목됨으로 표시'}
+              <Icon name="target" /> {dp.nominated ? '지목됨' : '지목됨으로 표시'}
             </button>
           )}
         </div>
@@ -981,7 +1033,7 @@ function PlayerModal({
             실제 직업
           </button>
           <button className={`tab ${tab === 'shown' ? 'on' : ''}`} onClick={() => setTab('shown')}>
-            본인에게 보일 직업{dp.shownRoleId && dp.shownRoleId !== dp.roleId ? ' ✱' : ''}
+            본인에게 보일 직업{dp.shownRoleId && dp.shownRoleId !== dp.roleId ? ' *' : ''}
           </button>
         </div>
         {tab === 'role' ? (
@@ -1048,7 +1100,7 @@ function InfoModal({
               </button>
             ))}
             <button className="role-cell" onClick={() => setText(pairText(d.roleId, names, null))}>
-              <span style={{ fontSize: '2rem' }}>🚫</span>
+              <Icon name="ban" size={32} />
               <span>없음</span>
             </button>
           </div>
@@ -1065,7 +1117,7 @@ function InfoModal({
           취소
         </button>
         <button className="btn primary" disabled={!text.trim()} onClick={() => onSend(text.trim())}>
-          📩 보내기
+          <Icon name="mail" /> 보내기
         </button>
       </div>
     </Modal>
@@ -1082,7 +1134,7 @@ function AgendaPanel({
   onOpen,
   emptyText,
 }: {
-  title: string
+  title: ReactNode
   items: AgendaItem[]
   state: HostState
   canAuto?: boolean
@@ -1098,7 +1150,7 @@ function AgendaPanel({
     <section className="card agenda">
       <h2>{title}</h2>
       <p className="muted small">
-        {items.length === 0 ? emptyText : left === 0 ? '✅ 모두 처리했어요!' : `남은 ${left}개 · 위에서부터 순서대로 진행하세요`}
+        {items.length === 0 ? emptyText : left === 0 ? '모두 처리했어요!' : `남은 ${left}개 · 위에서부터 순서대로 진행하세요`}
       </p>
       <ol className="agenda-list">
         {items.map((it, idx) => {
@@ -1108,8 +1160,8 @@ function AgendaPanel({
           return (
             <li key={it.key} className={`ag ${state_}`}>
               <button className="ag-main" onClick={() => (it.pid ? onOpen(it.pid) : onRun(it))}>
-                <span className="ag-no">{it.done ? '✓' : it.skipped ? '—' : idx + 1}</span>
-                {role ? <RoleIcon id={role.id} size={36} /> : <span className="ag-emoji">😈</span>}
+                <span className="ag-no">{it.done ? <Icon name="check" size={14} /> : it.skipped ? '—' : idx + 1}</span>
+                {role ? <RoleIcon id={role.id} size={36} /> : <Icon name="evil" size={28} className="ag-icon" />}
                 <span className="ag-txt">
                   <b>{`${role?.ko} · ${p?.name}`}</b>
                   <small>{it.note ?? role?.ability}</small>
@@ -1122,7 +1174,7 @@ function AgendaPanel({
                   </button>
                   {it.roleId && hasAuto(it.roleId) && (
                     <button className="btn small" onClick={() => onAuto(it)} title="자동 생성">
-                      🎲
+                      <Icon name="dice" />
                     </button>
                   )}
                   <button className="btn small" onClick={() => onSkip(it)} title="건너뛰기">
@@ -1163,7 +1215,13 @@ function VoteModal({
   const ghostVotes = sel.filter((id) => !state.players.find((p) => p.id === id)?.alive).length
 
   return (
-    <Modal title={`🗳 투표: ${nm(ev?.actorId)} → ${nm(ev?.targetIds[0])}`} onClose={onClose}>
+    <Modal
+      title={
+        <>
+          <Icon name="vote" /> 투표: {nm(ev?.actorId)} → {nm(ev?.targetIds[0])}
+        </>
+      }
+      onClose={onClose}>
       <p className="muted small">
         투표한 사람을 눌러 체크하세요. 죽은 사람은 유령 투표권이 남아 있을 때만 1회 체크할 수 있고, 체크하면 투표권이 사용 처리돼요.
       </p>
@@ -1179,7 +1237,7 @@ function VoteModal({
               disabled={blocked}
               onClick={() => toggle(p.id)}
             >
-              <span>{checked ? '✅' : p.alive ? '⬜' : '👻'}</span>
+              <Icon name={checked ? 'checkSquare' : p.alive ? 'square' : 'ghost'} size={20} />
               <b>{p.name}</b>
               <small>{p.alive ? '' : blocked ? '투표권 없음' : '유령 투표권 1회'}</small>
             </button>

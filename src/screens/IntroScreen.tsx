@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react'
 import { ClockLogo } from '../components'
+import { Icon } from '../icons'
 
 interface Slide {
   icon: ReactNode
@@ -20,7 +21,7 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: <span className="intro-emoji">💀</span>,
+    icon: <Icon name="skull" size={72} className="intro-icon" />,
     title: '죽어도 탈락이 아니에요',
     lead: '마피아와 가장 큰 차이! 죽은 사람도 끝까지 게임에 남아요.',
     points: [
@@ -30,7 +31,7 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: <span className="intro-emoji">✨</span>,
+    icon: <Icon name="star" size={72} className="intro-icon" />,
     title: '모두가 고유 능력을 가져요',
     lead: '마피아의 "시민 / 마피아 / 경찰"처럼 몇 개의 역할이 아니라, 수십 종류의 직업이 있어요.',
     points: [
@@ -40,7 +41,7 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: <span className="intro-emoji">🎭</span>,
+    icon: <Icon name="users" size={72} className="intro-icon" />,
     title: '정보가 틀릴 수도 있어요',
     lead: '중독, 취함, 악마의 거짓말… 선한 편의 정보도 믿을 수 없을 때가 있어요.',
     points: [
@@ -50,7 +51,7 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: <span className="intro-emoji">⚖️</span>,
+    icon: <Icon name="scale" size={72} className="intro-icon" />,
     title: '낮에는 토론, 밤에는 능력',
     lead: '낮에는 자유롭게 대화하고 지목·처형하고, 밤에는 각자 조용히 능력을 써요.',
     points: [
@@ -60,7 +61,7 @@ const SLIDES: Slide[] = [
     ],
   },
   {
-    icon: <span className="intro-emoji">📱</span>,
+    icon: <Icon name="phone" size={72} className="intro-icon" />,
     title: '이 앱은 이렇게 써요',
     lead: '이야기꾼은 노트북이나 태블릿, 참가자는 폰으로 같이 즐겨요.',
     points: [
@@ -93,7 +94,7 @@ export default function IntroScreen({ onBack }: { onBack: () => void }) {
           {i + 1} / {SLIDES.length}
         </span>
         <button className="btn small" onClick={onBack}>
-          ✕ 닫기
+          <Icon name="x" size={14} /> 닫기
         </button>
       </header>
 
@@ -121,11 +122,11 @@ export default function IntroScreen({ onBack }: { onBack: () => void }) {
       </div>
       <div className="row">
         <button className="btn" style={{ flex: 1 }} onClick={() => go(i - 1)} disabled={i === 0}>
-          ◀ 이전
+          <Icon name="chevronLeft" /> 이전
         </button>
         {i < last ? (
           <button className="btn primary" style={{ flex: 1 }} onClick={() => go(i + 1)}>
-            다음 ▶
+            다음 <Icon name="chevronRight" />
           </button>
         ) : (
           <button className="btn primary" style={{ flex: 1 }} onClick={onBack}>
