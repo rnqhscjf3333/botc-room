@@ -216,12 +216,15 @@ export function useHost(resume: boolean) {
       })
       peer.on('error', (e) => {
         log(`PeerJS 오류 [${(e as { type?: string }).type ?? '?'}]: ${(e as Error).message ?? e}`)
-        if ((e as { type?: string }).type === 'unavailable-id' && attempts < 8) {
+        if ((e as { type?: string }).type === 'unavailable-id') {
+          // 이전 세션의 ID 가 서버에서 풀릴 때까지(끊긴 연결은 최대 1~2분 남아 있을 수 있음) 계속 재시도.
+          // 새 방이면 코드를 새로 뽑는다. 수동 재연결/화면 이탈 시에는 cancelled 로 멈춘다.
           attempts++
           peer?.destroy()
-          // 복구 시: 이전 세션 ID가 서버에서 풀릴 때까지 잠시 대기. 새 방이면 코드 재생성.
+          setStatus('connecting')
           if (!resumed) stateRef.current = null
-          setTimeout(() => void start(), resumed ? 2500 : 0)
+          if (resumed) log(`이전 방 ID가 서버에 남아 있어요. 풀릴 때까지 자동 재시도 중… (${attempts}회)`)
+          setTimeout(() => void start(), resumed ? 3000 : 0)
         } else if ((e as { type?: string }).type === 'network') {
           setStatus('offline')
         } else {
