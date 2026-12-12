@@ -433,3 +433,13 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
   .rc-grid.fit .rc-ab { display: none; }
   .rc-grid.fit .rc-name { font-size: .72rem; }
 }
+
+/* ───────── 선/악으로 보임 표시 ───────── */
+.token-appear { position: absolute; left: -9px; bottom: -9px; z-index: 4; width: 24px; height: 24px; border-radius: 50%; background: #0e0e14; border: 1.5px solid currentColor; display: flex; align-items: center; justify-content: center; }
+.token-appear .icon { margin: 0; }
+.token.appear-good .token-appear { color: #8fd0ff; }
+.token.appear-evil .token-appear { color: #ff7b7b; }
+.token.appear-good:not(.dead):not(.afflict-drunk):not(.afflict-poisoned) .token-face { animation: aura-good 2.6s ease-in-out infinite, wobble 3.2s ease-in-out infinite; }
+.token.appear-evil:not(.dead):not(.afflict-drunk):not(.afflict-poisoned) .token-face { animation: aura-evil 2.6s ease-in-out infinite, wobble 3.2s ease-in-out infinite; }
+@keyframes aura-good { 0%,100% { box-shadow: 0 0 6px 1px rgba(143,208,255,.45), inset 0 0 12px rgba(0,0,0,.5); } 50% { box-shadow: 0 0 18px 4px rgba(143,208,255,.9), inset 0 0 12px rgba(0,0,0,.5); } }
+@keyframes aura-evil { 0%,100% { box-shadow: 0 0 6px 1px rgba(255,100,100,.45), inset 0 0 12px rgba(0,0,0,.5); } 50% { box-shadow: 0 0 18px 4px rgba(255,100,100,.9), inset 0 0 12px rgba(0,0,0,.5); } }

@@ -30,7 +30,8 @@ export function autoPair(state: HostState, actorId: string, roleId: string) {
   return { targets, shown: truth.roleId! }
 }
 
-const evil = (p: HostPlayer) => !!p.roleId && isEvil(ROLES[p.roleId].team)
+// 「선/악으로 보임」 상태가 있으면 실제 진영보다 그것을 우선한다 (스파이·은둔자 등)
+const evil = (p: HostPlayer) => (p.appear ? p.appear === 'evil' : !!p.roleId && isEvil(ROLES[p.roleId].team))
 
 /** 요리사: 이웃한 악 플레이어 쌍의 수 / 공감능력자: 살아있는 양쪽 이웃 중 악의 수 */
 export function countInfo(state: HostState, actorId: string, roleId: string): string {

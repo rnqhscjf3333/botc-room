@@ -10,6 +10,7 @@ export interface HostPlayer {
   nominated: boolean // 오늘 지목됨
   ghostVoteUsed: boolean // 사망 후 1회 투표권 사용 여부
   afflict?: 'poisoned' | 'drunk' // 중독/취함 상태 (주정뱅이 직업은 항상 취함으로 취급)
+  appear?: 'good' | 'evil' // 공감인·요리사 등에게 선/악으로 보이는 상태 (스파이, 은둔자 등)
   message: string // 이야기꾼이 이 플레이어에게 보내는 개인 메시지
 }
 

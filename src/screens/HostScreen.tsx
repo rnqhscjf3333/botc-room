@@ -4,7 +4,7 @@ import { Icon } from '../icons'
 import { ArrowLegend, ChatModal, CircleTable, LogPanel, Modal, QrCode, RefreshIcon, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { abilityKind, arrowKindOf, describeEvent, phaseLabel } from '../lib/events'
 import { buildAgenda, type AgendaItem } from '../lib/night'
-import { PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
+import { COUNT_INFO, PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
 import {
   addEvent,
   randomAssign,
@@ -302,7 +302,8 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
     })
   const runAgenda = (it: AgendaItem) => {
     if (!it.pid || !it.roleId) return
-    if (hasAuto(it.roleId)) autoInfo(it.pid, it.roleId)
+    // 세탁부·사서·조사관은 실제 능력처럼 좌석에서 두 명을 직접 고르고, 요리사·공감인은 자동 계산한 문장을 보여준다
+    if (COUNT_INFO.has(it.roleId)) autoInfo(it.pid, it.roleId)
     else startAction('ability', it.pid, it.roleId)
   }
   const patchEvent = (id: string, patch: Partial<GameEvent>) =>
@@ -487,6 +488,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   roleId: p.shownRoleId ?? p.roleId,
                   real: p.shownRoleId && p.shownRoleId !== p.roleId ? p.roleId : undefined,
                   afflict: afflictionOf(p),
+                  appear: p.appear,
                   badge: (
                     <>
                       {p.nominated && <Icon name="target" size={13} />}
@@ -957,7 +959,7 @@ function PlayerModal({
   }
   const dirty = Object.keys(draft).length > 0
   const save = () => {
-    const keys = ['roleId', 'shownRoleId', 'afflict', 'ghostVoteUsed', 'nominated', 'message'] as const
+    const keys = ['roleId', 'shownRoleId', 'afflict', 'appear', 'ghostVoteUsed', 'nominated', 'message'] as const
     const changed: Record<string, unknown> = {}
     for (const k of keys) if (k in draft && draft[k] !== p[k]) changed[k] = draft[k]
     if ('roleId' in changed) changed.shownRoleId = dp.shownRoleId // 직업이 바뀔 때 보이는 직업도 함께 확정
@@ -1008,6 +1010,12 @@ function PlayerModal({
           </button>
           <button className={`btn ${dp.afflict === 'poisoned' ? 'on' : ''}`} onClick={() => patch({ afflict: dp.afflict === 'poisoned' ? undefined : 'poisoned' })}>
             <Icon name="skull" /> 중독
+          </button>
+          <button className={`btn ${dp.appear === 'good' ? 'on' : ''}`} onClick={() => patch({ appear: dp.appear === 'good' ? undefined : 'good' })} title="공감인·요리사 등에게 선한 편으로 보여요 (예: 스파이)">
+            <Icon name="good" /> 선으로 보임
+          </button>
+          <button className={`btn ${dp.appear === 'evil' ? 'on' : ''}`} onClick={() => patch({ appear: dp.appear === 'evil' ? undefined : 'evil' })} title="공감인·요리사 등에게 악한 편으로 보여요 (예: 은둔자)">
+            <Icon name="evil" /> 악으로 보임
           </button>
           {playing && (
             <button className={`btn ${dp.nominated ? 'on' : ''}`} onClick={() => patch({ nominated: !dp.nominated })}>
