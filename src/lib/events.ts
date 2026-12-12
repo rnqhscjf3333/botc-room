@@ -36,7 +36,7 @@ export function describeEvent(e: GameEvent, players: HostPlayer[]): string {
     case 'phase':
       return `${phaseLabel(e.day, e.time)} 시작`
     case 'nominate':
-      return `👉 ${nm(e.actorId)} → ${targets} 지목`
+      return `👉 ${nm(e.actorId)} → ${targets} 지목${e.voterIds ? ` · 🗳 ${e.voterIds.length}표` : ''}`
     case 'ability': {
       const r = e.roleId ? ROLES[e.roleId]?.ko : ''
       return `${KIND_GLYPH[abilityKind(e.roleId)]} ${nm(e.actorId)}(${r}) 능력${targets ? ` → ${targets}` : ' 사용'}`

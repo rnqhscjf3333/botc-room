@@ -46,6 +46,12 @@ interface Pending {
   info?: boolean // 두 명을 골라 그중 한 직업을 알려주는 정보 능력
 }
 
+/** 지목에 대한 투표 기록 창 */
+interface VoteDraft {
+  eventId: string
+  initial: string[]
+}
+
 /** 정보 전달 확인 창 */
 interface InfoDraft {
   actorId: string
@@ -78,6 +84,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const [bluffSlot, setBluffSlot] = useState<number | null>(null)
   const [pending, setPending] = useState<Pending | null>(null)
   const [info, setInfo] = useState<InfoDraft | null>(null)
+  const [vote, setVote] = useState<VoteDraft | null>(null)
   const [endOpen, setEndOpen] = useState(false)
   const [qrOpen, setQrOpen] = useState(false)
   const [replayOpen, setReplayOpen] = useState(false)
@@ -226,14 +233,32 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       setPending(null)
       return
     }
+    const eventId = uid()
     update((s) => {
       let next = s
       if (kind === 'nominate') {
         next = { ...s, players: s.players.map((p) => (p.id === targetId ? { ...p, nominated: true } : p)) }
       }
-      return addEvent(next, { kind, actorId, roleId, targetIds: picks })
+      return addEvent(next, { id: eventId, kind, actorId, roleId, targetIds: picks })
     })
     setPending(null)
+    if (kind === 'nominate') setVote({ eventId, initial: [] }) // 지목 직후 투표 기록 창
+  }
+  /** 투표 저장: 죽은 사람이 투표하면 유령 투표권을 사용 처리하고, 수정으로 빠진 유령 표는 되돌린다. */
+  const saveVotes = (voters: string[]) => {
+    if (!vote) return
+    const { eventId, initial } = vote
+    update((s) => ({
+      ...s,
+      events: s.events.map((e) => (e.id === eventId ? { ...e, voterIds: voters } : e)),
+      players: s.players.map((p) => {
+        if (p.alive) return p
+        if (voters.includes(p.id)) return { ...p, ghostVoteUsed: true }
+        if (initial.includes(p.id)) return { ...p, ghostVoteUsed: false }
+        return p
+      }),
+    }))
+    setVote(null)
   }
   const autoInfo = (actorId: string, roleId: string) => {
     setSheetId(null)
@@ -499,6 +524,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                       players={state.players}
                       onNote={(text) => patchEvent(e.id, { text })}
                       onRemove={() => removeEvent(e.id)}
+                      onVotes={() => setVote({ eventId: e.id, initial: e.voterIds ?? [] })}
                     />
                   ))}
                 </ul>
@@ -590,6 +616,15 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
           )}
         </aside>
       </div>
+
+      {vote && (
+        <VoteModal
+          state={state}
+          draft={vote}
+          onSave={saveVotes}
+          onClose={() => setVote(null)}
+        />
+      )}
 
       {info && <InfoModal d={info} state={state} onSend={(t) => sendInfo(info, t)} onClose={() => setInfo(null)} />}
 
@@ -691,11 +726,13 @@ function EventRow({
   players,
   onNote,
   onRemove,
+  onVotes,
 }: {
   e: GameEvent
   players: HostPlayer[]
   onNote: (text: string) => void
   onRemove: () => void
+  onVotes: () => void
 }) {
   const [draft, setDraft] = useState(e.text ?? '')
   const noteable = e.kind === 'nominate' || e.kind === 'ability' || e.kind === 'death'
@@ -709,6 +746,18 @@ function EventRow({
           </button>
         )}
       </div>
+      {e.kind === 'nominate' && (
+        <div className="voters">
+          <span className="muted small">
+            {e.voterIds?.length
+              ? `🗳 ${e.voterIds.map((id) => players.find((p) => p.id === id)?.name ?? '?').join(', ')}`
+              : '투표 기록 없음'}
+          </span>
+          <button className="btn small" onClick={onVotes}>
+            🗳 투표 {e.voterIds ? '수정' : '기록'}
+          </button>
+        </div>
+      )}
       {noteable && (
         <input
           value={draft}
@@ -1045,5 +1094,64 @@ function AgendaPanel({
         })}
       </ol>
     </section>
+  )
+}
+
+function VoteModal({
+  state,
+  draft,
+  onSave,
+  onClose,
+}: {
+  state: HostState
+  draft: VoteDraft
+  onSave: (voters: string[]) => void
+  onClose: () => void
+}) {
+  const ev = state.events.find((e) => e.id === draft.eventId)
+  const [sel, setSel] = useState<string[]>(ev?.voterIds ?? draft.initial)
+  const nm = (id?: string) => state.players.find((p) => p.id === id)?.name ?? '?'
+  const alive = state.players.filter((p) => p.alive).length
+  const need = Math.ceil(alive / 2) // 처형 기준: 생존자의 절반 이상
+  const toggle = (id: string) => setSel((c) => (c.includes(id) ? c.filter((x) => x !== id) : [...c, id]))
+  const ghostVotes = sel.filter((id) => !state.players.find((p) => p.id === id)?.alive).length
+
+  return (
+    <Modal title={`🗳 투표: ${nm(ev?.actorId)} → ${nm(ev?.targetIds[0])}`} onClose={onClose}>
+      <p className="muted small">
+        투표한 사람을 눌러 체크하세요. 죽은 사람은 유령 투표권이 남아 있을 때만 1회 체크할 수 있고, 체크하면 투표권이 사용 처리돼요.
+      </p>
+      <div className="vote-grid">
+        {state.players.map((p) => {
+          const checked = sel.includes(p.id)
+          const blocked = !p.alive && p.ghostVoteUsed && !draft.initial.includes(p.id) // 이미 유령 투표권을 씀
+          return (
+            <button
+              key={p.id}
+              type="button"
+              className={`vote-btn ${checked ? 'on' : ''} ${p.alive ? '' : 'dead'}`}
+              disabled={blocked}
+              onClick={() => toggle(p.id)}
+            >
+              <span>{checked ? '✅' : p.alive ? '⬜' : '👻'}</span>
+              <b>{p.name}</b>
+              <small>{p.alive ? '' : blocked ? '투표권 없음' : '유령 투표권 1회'}</small>
+            </button>
+          )
+        })}
+      </div>
+      <div className={`vote-total ${sel.length >= need ? 'reach' : ''}`}>
+        <b>{sel.length}표</b> <span className="muted small">(유령 {ghostVotes}표 포함) · 처형 기준 {need}표 이상 (생존 {alive}명의 절반)</span>
+      </div>
+      <div className="row">
+        <span className="spacer" />
+        <button className="btn" onClick={onClose}>
+          나중에
+        </button>
+        <button className="btn primary" onClick={() => onSave(sel)}>
+          저장
+        </button>
+      </div>
+    </Modal>
   )
 }

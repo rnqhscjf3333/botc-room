@@ -378,3 +378,14 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .slide { justify-content: flex-start; }
 .slides-track { flex: 0 0 100%; width: 100%; min-width: 0; }
 .official summary { cursor: pointer; color: var(--clr-muted); font-size: .8rem; } .official { text-align: left; width: 100%; }
+
+/* ───────── 투표 기록 ───────── */
+.vote-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.vote-btn { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 6px; background: var(--clr-surface2); color: var(--clr-text); border: 2px solid transparent; border-radius: 12px; font: inherit; cursor: pointer; }
+.vote-btn.on { border-color: var(--clr-accent); background: rgba(124,111,247,.2); }
+.vote-btn.dead b { color: var(--clr-muted); }
+.vote-btn:disabled { opacity: .35; cursor: not-allowed; }
+.vote-btn small { color: var(--clr-muted); font-size: .68rem; min-height: 1em; }
+.vote-total { padding: 10px 12px; border-radius: 12px; background: var(--clr-surface2); font-size: 1.05rem; }
+.vote-total.reach { background: rgba(255,92,92,.18); }
+.voters { display: flex; gap: 8px; align-items: center; justify-content: space-between; }

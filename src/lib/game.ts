@@ -27,6 +27,7 @@ export interface GameEvent {
   roleId?: string // ability: 사용한 직업
   cause?: 'execution' | 'night' | 'other' // death: 사망 원인
   text?: string // 결과 메모
+  voterIds?: string[] // nominate: 투표한 플레이어
 }
 
 export interface ChatMsg {

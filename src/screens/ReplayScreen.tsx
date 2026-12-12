@@ -76,6 +76,9 @@ export default function ReplayScreen({
     if (s.ev.kind === 'revive') s.ev.targetIds.forEach((t) => dead.delete(t))
   })
 
+  // 현재 단계가 지목이면 투표한 사람 표시
+  const curVoters = new Set(step.type === 'event' && step.ev.kind === 'nominate' ? (step.ev.voterIds ?? []) : [])
+
   // 같은 낮/밤 안에서 현재 단계까지 일어난 일을 화살표로
   const arrows: TableArrow[] = inPhase
     .filter(({ i, s }) => i <= cur && s.type === 'event' && s.ev.kind !== 'phase')
@@ -139,7 +142,13 @@ export default function ReplayScreen({
           <CircleTable
             showRole
             arrows={arrows}
-            seats={state.players.map((p) => ({ key: p.id, name: p.name, dead: dead.has(p.id), roleId: p.roleId }))}
+            seats={state.players.map((p) => ({
+              key: p.id,
+              name: p.name,
+              dead: dead.has(p.id),
+              roleId: p.roleId,
+              badge: curVoters.has(p.id) ? '🗳' : undefined,
+            }))}
             center={<span className="table-center-text">{phaseLabel(step.day, step.time)}</span>}
           />
           <div className="replay-ctl">
@@ -169,7 +178,17 @@ export default function ReplayScreen({
                 </div>
                 {(() => {
                   const s = steps[i]
-                  return s.type === 'event' && s.ev.text ? <span className="muted small">📝 {s.ev.text}</span> : null
+                  if (s.type !== 'event') return null
+                  return (
+                    <>
+                      {s.ev.kind === 'nominate' && (
+                        <span className="muted small">
+                          🗳 {s.ev.voterIds?.length ? s.ev.voterIds.map(nameOf).join(', ') : '투표 기록 없음'}
+                        </span>
+                      )}
+                      {s.ev.text && <span className="muted small">📝 {s.ev.text}</span>}
+                    </>
+                  )
                 })()}
               </li>
             ))}
