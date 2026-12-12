@@ -469,7 +469,7 @@ export function RoleCard({ id, onClick }: { id: string; onClick: () => void }) {
   return (
     <button className={`role-card-mini ${r.team}`} onClick={onClick}>
       <RoleIcon id={id} size={56} />
-      <b>{r.ko}</b>
+      <b className="rc-name">{r.ko}</b>
       <span className="rc-ab">{r.ability}</span>
     </button>
   )
