@@ -9,6 +9,7 @@ export interface HostPlayer {
   alive: boolean
   nominated: boolean // 오늘 지목됨
   ghostVoteUsed: boolean // 사망 후 1회 투표권 사용 여부
+  afflict?: 'poisoned' | 'drunk' // 중독/취함 상태 (주정뱅이 직업은 항상 취함으로 취급)
   message: string // 이야기꾼이 이 플레이어에게 보내는 개인 메시지
 }
 
@@ -143,16 +144,35 @@ export function randomAssign(state: HostState): HostState {
     ...p,
     roleId: shuffled[i],
     shownRoleId: undefined,
+    afflict: undefined,
     alive: true,
     nominated: false,
     ghostVoteUsed: false,
   }))
-  return { ...state, players, bluffs: randomBluffs({ ...state, players }) }
+  // 주정뱅이는 본인이 믿는 마을주민 직업을 자동으로 배정
+  const used = new Set<string>(players.map((p) => p.roleId!))
+  const withShown = players.map((p) => {
+    if (p.roleId !== 'drunk') return p
+    const shown = pickDrunkRole(state.scriptId, used)
+    if (shown) used.add(shown)
+    return { ...p, shownRoleId: shown }
+  })
+  return { ...state, players: withShown, bluffs: randomBluffs({ ...state, players: withShown }) }
 }
+
+/** 주정뱅이가 믿게 할 마을주민 직업: 게임에 이미 쓰이지 않은 것 중 하나 */
+export function pickDrunkRole(scriptId: string, used: Set<string>): string | undefined {
+  const pool = getScript(scriptId).roles.filter((r) => ROLES[r].team === 'townsfolk' && !used.has(r))
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : undefined
+}
+
+/** 실제로 중독/취함 상태인지 (주정뱅이 직업은 항상 취함) */
+export const afflictionOf = (p: HostPlayer): 'poisoned' | 'drunk' | undefined =>
+  p.afflict ?? (p.roleId === 'drunk' ? 'drunk' : undefined)
 
 /** 게임에 쓰이지 않은 선한 직업 중 3개를 무작위 추천 */
 export function randomBluffs(state: HostState): string[] {
-  const used = new Set(state.players.map((p) => p.roleId))
+  const used = new Set(state.players.flatMap((p) => [p.roleId, p.shownRoleId]))
   const pool = getScript(state.scriptId).roles.filter(
     (r) => !used.has(r) && (ROLES[r].team === 'townsfolk' || ROLES[r].team === 'outsider'),
   )

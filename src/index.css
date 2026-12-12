@@ -389,3 +389,12 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .vote-total { padding: 10px 12px; border-radius: 12px; background: var(--clr-surface2); font-size: 1.05rem; }
 .vote-total.reach { background: rgba(255,92,92,.18); }
 .voters { display: flex; gap: 8px; align-items: center; justify-content: space-between; }
+
+/* ───────── 취함 / 중독 표시 ───────── */
+.token-status { position: absolute; left: -8px; top: -8px; font-size: 1.35rem; line-height: 1; filter: drop-shadow(0 1px 3px rgba(0,0,0,.8)); z-index: 4; }
+.token-real { position: absolute; right: -6px; bottom: -6px; width: 38%; aspect-ratio: 1; border-radius: 50%; background: #0e0e14; border: 2px solid var(--clr-accent); overflow: hidden; display: flex; z-index: 4; }
+.token-real .role-icon { width: 100% !important; height: 100% !important; }
+.token.afflict-drunk:not(.dead) .token-face { box-shadow: 0 0 14px 2px rgba(240,185,58,.65), inset 0 0 12px rgba(0,0,0,.5); animation: wobble 2.6s ease-in-out infinite; }
+.token.afflict-poisoned:not(.dead) .token-face { box-shadow: 0 0 14px 2px rgba(110,220,80,.65), inset 0 0 12px rgba(0,0,0,.5); animation: wobble 3.4s ease-in-out infinite; }
+.token.afflict-poisoned:not(.dead) .token-face > .role-icon:first-child { filter: hue-rotate(60deg) saturate(1.4); }
+@keyframes wobble { 0%,100% { transform: rotate(-3deg); } 50% { transform: rotate(3deg); } }

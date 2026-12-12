@@ -7,6 +7,8 @@ import { PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
 import {
   addEvent,
   randomAssign,
+  afflictionOf,
+  pickDrunkRole,
   randomBluffs,
   uid,
   type ChatMsg,
@@ -118,7 +120,15 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
 
   // ───── 상태 변경 ─────
   const patchPlayer = (id: string, patch: Partial<HostPlayer>) =>
-    update((s) => ({ ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...patch } : p)) }))
+    update((s) => {
+      let fix = patch
+      // 직업을 바꿀 때: 주정뱅이면 믿게 할 직업을 자동 배정, 아니면 이전 가짜 직업 해제
+      if ('roleId' in patch && !('shownRoleId' in patch)) {
+        const used = new Set(s.players.flatMap((p) => [p.roleId, p.shownRoleId].filter(Boolean) as string[]))
+        fix = { ...patch, shownRoleId: patch.roleId === 'drunk' ? pickDrunkRole(s.scriptId, used) : undefined }
+      }
+      return { ...s, players: s.players.map((p) => (p.id === id ? { ...p, ...fix } : p)) }
+    })
   const swap = (a: number, b: number) =>
     update((s) => {
       const players = [...s.players]
@@ -450,7 +460,10 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   key: p.id,
                   name: p.name,
                   dead: !p.alive,
-                  roleId: p.roleId,
+                  // 방장 좌석에는 본인이 믿는(가짜) 직업으로 보이고, 진짜 직업은 모서리에 작게 표시
+                  roleId: p.shownRoleId ?? p.roleId,
+                  real: p.shownRoleId && p.shownRoleId !== p.roleId ? p.roleId : undefined,
+                  afflict: afflictionOf(p),
                   badge: (
                     <>
                       {p.nominated && '👉'}
@@ -914,6 +927,12 @@ function PlayerModal({
               </label>
             </>
           )}
+          <button className={`btn ${p.afflict === 'drunk' || p.roleId === 'drunk' ? 'on' : ''}`} disabled={p.roleId === 'drunk'} onClick={() => onPatch({ afflict: p.afflict === 'drunk' ? undefined : 'drunk' })} title={p.roleId === 'drunk' ? '주정뱅이는 항상 취해 있어요' : ''}>
+            🍺 취함
+          </button>
+          <button className={`btn ${p.afflict === 'poisoned' ? 'on' : ''}`} onClick={() => onPatch({ afflict: p.afflict === 'poisoned' ? undefined : 'poisoned' })}>
+            ☠️ 중독
+          </button>
           {playing && (
             <button className={`btn ${p.nominated ? 'on' : ''}`} onClick={() => onPatch({ nominated: !p.nominated })}>
               👉 {p.nominated ? '지목됨' : '지목됨으로 표시'}

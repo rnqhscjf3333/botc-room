@@ -166,6 +166,8 @@ export interface TableSeat {
   dead: boolean
   roleId?: string
   badge?: ReactNode // 토큰 모서리에 붙는 작은 표시
+  afflict?: 'poisoned' | 'drunk' // 중독/취함 표시
+  real?: string // 가짜 직업으로 보일 때, 진짜 직업(모서리에 작게)
   highlight?: boolean
   cls?: string // 추가 클래스 (actor, picked, targetable 등)
 }
@@ -337,7 +339,7 @@ export function CircleTable({
         return (
           <div
             key={seat.key}
-            className={`token ${seat.dead ? 'dead' : ''} ${dragging ? 'dragging' : ''} ${seat.highlight ? 'hl' : ''} ${onSwap || onSelect ? 'interactive' : ''} ${seat.cls ?? ''}`}
+            className={`token ${seat.afflict ? 'afflict-' + seat.afflict : ''} ${seat.dead ? 'dead' : ''} ${dragging ? 'dragging' : ''} ${seat.highlight ? 'hl' : ''} ${onSwap || onSelect ? 'interactive' : ''} ${seat.cls ?? ''}`}
             style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${size}%` }}
             onPointerDown={onSelect || onSwap ? (e) => down(e, i) : undefined}
             onPointerMove={move}
@@ -349,6 +351,12 @@ export function CircleTable({
           >
             <div className={`token-face ${role ? role.team : 'plain'}`}>
               {role ? <RoleIcon id={role.id} size={200} /> : <span className="token-initial">{seat.name.slice(0, 1)}</span>}
+              {showRole && seat.real && (
+                <span className="token-real" title="진짜 직업">
+                  <RoleIcon id={seat.real} size={64} />
+                </span>
+              )}
+              {seat.afflict && <span className="token-status">{seat.afflict === 'drunk' ? '🍺' : '☠️'}</span>}
             </div>
             {seat.badge && <span className="token-badge">{seat.badge}</span>}
             <div className="token-name">{seat.name}</div>
