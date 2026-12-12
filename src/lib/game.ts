@@ -51,6 +51,7 @@ export interface HostState {
   chats: Record<string, ChatMsg[]> // 플레이어별 호스트↔플레이어 대화
   unread: Record<string, number> // 호스트가 아직 안 읽은 플레이어 메시지 수
   winner?: 'good' | 'evil'
+  checks?: string[] // 이야기꾼이 '건너뜀'으로 처리한 능력 목록 키
 }
 
 /** 예전 버전으로 저장된 상태에 새 필드를 채워 넣는다. */
@@ -59,6 +60,7 @@ export const normalize = (s: HostState): HostState => ({
   events: s.events ?? [],
   chats: s.chats ?? {},
   unread: s.unread ?? {},
+  checks: s.checks ?? [],
   players: s.players.map((p) => ({ ...p, ghostVoteUsed: p.ghostVoteUsed ?? false })),
 })
 

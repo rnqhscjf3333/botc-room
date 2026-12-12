@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ROLES, TEAM_LABEL, abilityTargets, getScript } from '../data/roles'
 import { ArrowLegend, ChatModal, CircleTable, LogPanel, Modal, QrCode, RoleGrid, RoleIcon, ScriptPicker, type TableArrow } from '../components'
 import { abilityKind, arrowKindOf, describeEvent, phaseLabel } from '../lib/events'
+import { buildAgenda, type AgendaItem } from '../lib/night'
 import { PAIR_INFO, autoPair, countInfo, hasAuto, pairText } from '../lib/info'
 import {
   addEvent,
@@ -151,6 +152,7 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
       events: [],
       chats: {},
       unread: {},
+      checks: [],
       winner: undefined,
       players: s.players.map((p) => ({ ...p, alive: true, nominated: false, ghostVoteUsed: false, message: '' })),
     }))
@@ -250,6 +252,22 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
     })
     setInfo(null)
   }
+  const toggleSkip = (key: string) =>
+    update((s) => {
+      const cur = new Set(s.checks ?? [])
+      if (cur.has(key)) cur.delete(key)
+      else cur.add(key)
+      return { ...s, checks: [...cur] }
+    })
+  const runAgenda = (it: AgendaItem) => {
+    if (it.special === 'evil-info') {
+      update((s) => ({ ...s, revealEvil: true }))
+      return
+    }
+    if (!it.pid || !it.roleId) return
+    if (hasAuto(it.roleId)) autoInfo(it.pid, it.roleId)
+    else startAction('ability', it.pid, it.roleId)
+  }
   const patchEvent = (id: string, patch: Partial<GameEvent>) =>
     update((s) => ({ ...s, events: s.events.map((e) => (e.id === id ? { ...e, ...patch } : e)) }))
   const removeEvent = (id: string) => update((s) => ({ ...s, events: s.events.filter((e) => e.id !== id) }))
@@ -276,6 +294,13 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
   const editing = state.players.find((p) => p.id === selected)
   const sheet = state.players.find((p) => p.id === sheetId)
   const chatPlayer = state.players.find((p) => p.id === chatId)
+  const agendaKind = playing ? (state.time === 'night' ? 'night' : 'day') : 'night'
+  const agenda = playing || allAssigned ? buildAgenda(state, agendaKind) : []
+  const agendaTitle = !playing
+    ? '🌙 첫날 밤 미리 설정'
+    : state.time === 'night'
+      ? `🌙 ${state.day}일차 밤 — 깨울 순서`
+      : `☀️ ${state.day}일차 낮 — 능력 확인`
   const timeLabel = playing ? `${state.time === 'night' ? '🌙' : '☀️'} ${phaseLabel(state.day, state.time)}` : '대기 중'
 
   // 이번 낮/밤의 이벤트 → 화살표
@@ -452,6 +477,18 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                 </button>
               </section>
 
+              <AgendaPanel
+                title={agendaTitle}
+                items={agenda}
+                state={state}
+                canAuto
+                onRun={runAgenda}
+                onAuto={(it) => it.pid && it.roleId && autoInfo(it.pid, it.roleId)}
+                onSkip={(it) => toggleSkip(it.key)}
+                onOpen={(pid) => setSheetId(pid)}
+                emptyText={playing && state.time === 'day' ? '오늘 낮에 쓰는 능력이 있는 직업이 없어요.' : '이번 밤에 깨울 직업이 없어요.'}
+              />
+
               <section className="card">
                 <h2>이번 {state.time === 'night' ? '밤' : '낮'} 기록</h2>
                 <p className="muted small">플레이어를 눌러 지목·능력을 기록하면 화살표로 표시돼요.</p>
@@ -523,6 +560,20 @@ function HostView({ ctl, offline, onExit }: { ctl: HostCtl; offline: boolean; on
                   🎲 블러프 랜덤
                 </button>
               </section>
+
+              {agenda.length > 0 && (
+              <AgendaPanel
+                title={agendaTitle}
+                items={agenda}
+                state={state}
+                canAuto
+                onRun={runAgenda}
+                onAuto={(it) => it.pid && it.roleId && autoInfo(it.pid, it.roleId)}
+                onSkip={(it) => toggleSkip(it.key)}
+                onOpen={(pid) => setSheetId(pid)}
+                emptyText={playing && state.time === 'day' ? '오늘 낮에 쓰는 능력이 있는 직업이 없어요.' : '이번 밤에 깨울 직업이 없어요.'}
+              />
+              )}
 
               <section className="card">
                 <h2>3. 시작</h2>
@@ -931,5 +982,82 @@ function InfoModal({
         </button>
       </div>
     </Modal>
+  )
+}
+
+function AgendaPanel({
+  title,
+  items,
+  state,
+  onRun,
+  onAuto,
+  onSkip,
+  onOpen,
+  emptyText,
+}: {
+  title: string
+  items: AgendaItem[]
+  state: HostState
+  canAuto?: boolean
+  onRun: (it: AgendaItem) => void
+  onAuto: (it: AgendaItem) => void
+  onSkip: (it: AgendaItem) => void
+  onOpen: (pid: string) => void
+  emptyText: string
+}) {
+  const nextIdx = items.findIndex((i) => !i.done && !i.skipped)
+  const left = items.filter((i) => !i.done && !i.skipped).length
+  return (
+    <section className="card agenda">
+      <h2>{title}</h2>
+      <p className="muted small">
+        {items.length === 0 ? emptyText : left === 0 ? '✅ 모두 처리했어요!' : `남은 ${left}개 · 위에서부터 순서대로 진행하세요`}
+      </p>
+      <ol className="agenda-list">
+        {items.map((it, idx) => {
+          const p = state.players.find((x) => x.id === it.pid)
+          const role = it.roleId ? ROLES[it.roleId] : undefined
+          const state_ = it.done ? 'done' : it.skipped ? 'skip' : idx === nextIdx ? 'next' : ''
+          return (
+            <li key={it.key} className={`ag ${state_}`}>
+              <button className="ag-main" onClick={() => (it.pid ? onOpen(it.pid) : onRun(it))}>
+                <span className="ag-no">{it.done ? '✓' : it.skipped ? '—' : idx + 1}</span>
+                {role ? <RoleIcon id={role.id} size={36} /> : <span className="ag-emoji">😈</span>}
+                <span className="ag-txt">
+                  <b>{it.special ? '하수인·악마 정보' : `${role?.ko} · ${p?.name}`}</b>
+                  <small>
+                    {it.special
+                      ? state.revealEvil
+                        ? '공개 중 (악 팀 정보 공개)'
+                        : '악 팀에게 서로의 정체와 블러프를 알려주기'
+                      : it.note ?? role?.ability}
+                  </small>
+                </span>
+              </button>
+              {!it.done && !it.skipped && (
+                <div className="ag-btns">
+                  <button className="btn small primary" onClick={() => onRun(it)}>
+                    {it.special ? '공개' : '실행'}
+                  </button>
+                  {it.roleId && hasAuto(it.roleId) && (
+                    <button className="btn small" onClick={() => onAuto(it)} title="자동 생성">
+                      🎲
+                    </button>
+                  )}
+                  <button className="btn small" onClick={() => onSkip(it)} title="건너뛰기">
+                    건너뜀
+                  </button>
+                </div>
+              )}
+              {it.skipped && !it.done && (
+                <button className="btn small" onClick={() => onSkip(it)}>
+                  되돌리기
+                </button>
+              )}
+            </li>
+          )
+        })}
+      </ol>
+    </section>
   )
 }

@@ -348,3 +348,16 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .slide { justify-content: center; }
 .ev.k-kill { border-left-color: #ff4d4d; } .ev.k-protect { border-left-color: #3fd18a; } .ev.k-poison { border-left-color: #d65cf0; }
 .ev.k-info { border-left-color: #5cb8ff; } .ev.k-other { border-left-color: #9b95fa; }
+
+/* ───────── 밤/낮 진행 체크리스트 ───────── */
+.agenda-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.ag { background: var(--clr-surface2); border: 1px solid transparent; border-radius: 12px; padding: 6px 8px; display: flex; flex-direction: column; gap: 6px; }
+.ag.next { border-color: var(--clr-accent); background: rgba(124,111,247,.16); box-shadow: 0 0 0 2px rgba(124,111,247,.25); }
+.ag.done, .ag.skip { opacity: .5; }
+.ag-main { display: flex; align-items: center; gap: 10px; background: none; border: none; color: inherit; font: inherit; text-align: left; cursor: pointer; padding: 2px; }
+.ag-no { width: 22px; height: 22px; border-radius: 50%; background: var(--clr-bg); color: var(--clr-muted); font-size: .75rem; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.ag.done .ag-no { background: #1f5c3b; color: #4cd68a; }
+.ag-emoji { font-size: 1.6rem; width: 36px; text-align: center; }
+.ag-txt { display: flex; flex-direction: column; min-width: 0; }
+.ag-txt small { color: var(--clr-muted); font-size: .72rem; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ag-btns { display: flex; gap: 6px; justify-content: flex-end; }
