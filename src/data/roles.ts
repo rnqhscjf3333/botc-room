@@ -1,9 +1,12 @@
 // 역할/시나리오 데이터. 한글 이름·능력 문구와 시나리오 이름은 botc.vnamu.com(커스텀 시계탑) 캐릭터 도감 기준.
 // 능력 문구의 '*' 는 '첫날 밤 제외' 표기. (공식 아이콘은 저작권 때문에 포함하지 않고 팀 색상 배지로 대체)
 
+import { EASY } from './easy'
+
 export type Team = 'townsfolk' | 'outsider' | 'minion' | 'demon'
 
 export interface Role {
+  official: string // 공식(커뮤니티) 번역 원문
   id: string
   ko: string
   en: string
@@ -113,7 +116,7 @@ const rows: Row[] = [
 ]
 
 export const ROLES: Record<string, Role> = Object.fromEntries(
-  rows.map(([id, ko, en, team, ability]) => [id, { id, ko, en, team, ability }]),
+  rows.map(([id, ko, en, team, official]) => [id, { id, ko, en, team, ability: EASY[id] ?? official, official }]),
 )
 
 const ids = (...r: string[]) => r

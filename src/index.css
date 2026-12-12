@@ -377,3 +377,4 @@ h1, h2, .role-name, .room-code, .title { font-family: 'Noto Serif KR', 'Nanum My
 .role-preview.minion { border-left-color: var(--clr-minion); } .role-preview.demon { border-left-color: var(--clr-demon); }
 .slide { justify-content: flex-start; }
 .slides-track { flex: 0 0 100%; width: 100%; min-width: 0; }
+.official summary { cursor: pointer; color: var(--clr-muted); font-size: .8rem; } .official { text-align: left; width: 100%; }

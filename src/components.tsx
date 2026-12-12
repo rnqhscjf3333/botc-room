@@ -138,7 +138,11 @@ export function RoleDetail({ id, onClose }: { id: string; onClose: () => void })
         <span className={`badge ${r.team}`}>{TEAM_LABEL[r.team]}</span>
         <div className="muted small">{r.en}</div>
         <p className="ability">{r.ability}</p>
-        {r.ability.includes('*') && <p className="muted small">* 첫날 밤에는 해당되지 않습니다</p>}
+        {/(독|취)/.test(r.ability) && <p className="muted small">※ 독·취함 = 능력이 제대로 작동하지 않는 상태예요. 정보 직업은 틀린 정보를 받을 수 있어요.</p>}
+        <details className="official">
+          <summary>공식 번역 원문 보기</summary>
+          <p className="muted small">{r.official}</p>
+        </details>
       </div>
     </Modal>
   )
